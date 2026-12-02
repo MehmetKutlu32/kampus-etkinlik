@@ -87,13 +87,39 @@ export async function createEvent(req, res, next) {
   }
 }
 
-// PATCH /events/:id
-// Sadece gönderilen alanlar değişir. returnDocument: "after" olmazsa yanıtta
-// eski kayıt döner; runValidators: true olmazsa schema kuralları (enum,
-// minlength...) güncellemede çalışmaz ve category: "Parti" kabul edilir.
+// PATCH ve DELETE'in ortak ilk adımları. Sıra önemli:
+// 1) etkinliği bul, yoksa 404 (olmayan şey için "yetkin yok" denmez)
+// 2) sahibi token'daki kullanıcı değilse 403 ("seni tanıyorum ama bu senin değil")
+// owner bir ObjectId, req.user.id bir metin: === ile doğrudan karşılaştırılırsa
+// her zaman "farklı" çıkar ve sahibi bile 403 alır; önce ikisi de metne çevrilir.
+// Etkinliği döndürür; yanıt zaten gönderildiyse null döner.
+async function sahibiOlunanEtkinlik(req, res) {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    notFound(res);
+    return null;
+  }
+  const event = await Event.findById(req.params.id);
+  if (!event) {
+    notFound(res);
+    return null;
+  }
+  if (String(event.owner) !== String(req.user.id)) {
+    res.status(403).json({ error: { message: "You can only modify your own events" } });
+    return null;
+  }
+  return event;
+}
+
+// PATCH /events/:id  (requireAuth'tan sonra)
+// Sprint 9'da "bul ve güncelle" tek adımdı; artık arada "bu kimin?" sorusu var:
+// önce bul, sahibini kontrol et, sonra değiştir. Sadece gönderilen alanlar
+// değişir; save() schema kurallarını (enum, minlength, tarih) çalıştırır.
+// Body kontrolleri sahiplikten sonra: başkası etkinlik hakkında bilgi alamaz.
 export async function updateEvent(req, res, next) {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
+    const event = await sahibiOlunanEtkinlik(req, res);
+    if (!event) return;
+
     const body = req.body ?? {};
     if (typeof body !== "object" || Array.isArray(body)) {
       return res.status(400).json({ error: { message: "Body must be an object" } });
@@ -114,11 +140,9 @@ export async function updateEvent(req, res, next) {
         .status(400)
         .json({ error: { message: `${operator.join(", ")} is not allowed` } });
     }
-    const event = await Event.findByIdAndUpdate(req.params.id, body, {
-      returnDocument: "after", // güncellenmiş kaydı döndür
-      runValidators: true, // schema kuralları burada da çalışsın
-    });
-    if (!event) return notFound(res);
+
+    event.set(body); // schema'da olmayan alanlar yok sayılır (strict)
+    await event.save(); // doğrulama burada; yanıtta güncel hal döner
     res.json(event);
   } catch (err) {
     // ValidationError: enum, minlength... CastError: "2026-12-20" gibi yanlış tarih
@@ -129,14 +153,14 @@ export async function updateEvent(req, res, next) {
   }
 }
 
-// DELETE /events/:id
+// DELETE /events/:id  (requireAuth'tan sonra)
 // Başarılıysa 204 No Content: yanıtın gövdesi olmaz, bu yüzden res.json değil
 // res.status(204).end(). Aynı kayıt ikinci kez silinmek istenirse 404.
 export async function deleteEvent(req, res, next) {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
-    const event = await Event.findByIdAndDelete(req.params.id);
-    if (!event) return notFound(res); // ikinci silme de buraya düşer
+    const event = await sahibiOlunanEtkinlik(req, res);
+    if (!event) return; // 404 ya da 403 gönderildi; ikinci silme 404'e düşer
+    await event.deleteOne();
     res.status(204).end();
   } catch (err) {
     next(err);
