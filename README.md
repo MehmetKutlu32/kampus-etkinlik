@@ -83,17 +83,21 @@ Kampüs içindeki seminer, atölye ve söyleşilerin listelendiği, detayların�
     ├── .env.example
     ├── .gitignore
     ├── requests/
-    │   ├── kampus-api.json      Postman collection (18 istek, 45 test)
-    │   └── run-results.json     Collection Runner sonucu (18 istek, 45 test, 0 hata)
+    │   ├── kampus-api.json      Postman collection (41 istek, 101 test)
+    │   └── run-results.json     Newman sonucu (41 istek, 101 test, 0 hata)
     └── src/
-        ├── app.js               Express uygulaması, middleware, route bağlama, hata yakalayıcı
-        ├── server.js            .env'i okur, önce MongoDB'ye bağlanır, sonra portu dinler
-        ├── seed.js              npm run seed: 6 örnek etkinliği veritabanına yazar
+        ├── app.js               Express uygulaması, middleware, /auth ve /events bağlama, hata yakalayıcı
+        ├── server.js            .env'i okur, JWT ayarı yoksa durur, önce MongoDB'ye bağlanır, sonra portu dinler
+        ├── seed.js              npm run seed: seed kullanıcısı + ona ait 6 örnek etkinlik
         ├── config/database.js   MONGODB_URI ile Mongoose bağlantısı
+        ├── middleware/auth.js   requireAuth: Bearer token'ı jwt.verify ile doğrular
         ├── utils/date.js        GG-AA-YYYY <-> Date (parseDate, formatDate, todayStart)
-        ├── models/event-model.js Event schema'sı ve modeli
+        ├── models/user-model.js User schema'sı (passwordHash yanıtlarda gizli)
+        ├── models/event-model.js Event schema'sı (owner: User _id)
         ├── data/seed-events.js  Seed için 6 örnek etkinlik (2'si geçmiş tarihli)
-        ├── routes/event-routes.js /upcoming, /:id'den önce
+        ├── routes/auth-routes.js /register, /login, /me
+        ├── routes/event-routes.js GET serbest; POST, PATCH, DELETE token ister
+        ├── controllers/auth-controller.js
         └── controllers/event-controller.js
 ```
 
@@ -114,8 +118,8 @@ npm run dev      # http://localhost:5173
 ```bash
 cd backend
 npm install
-cp .env.example .env   # MONGODB_URI'yi kendi adresinle değiştir
-npm run seed           # 6 örnek etkinlik
+cp .env.example .env   # MONGODB_URI ve JWT_SECRET'ı kendi değerlerinle değiştir
+npm run seed           # 1 seed kullanıcısı + 6 örnek etkinlik
 npm run dev            # http://localhost:3000
 ```
 
@@ -142,17 +146,20 @@ npm run dev            # http://localhost:3000
 
 Ayrıntılar ve REST sözleşmesi: [backend/README.md](./backend/README.md)
 
-| Method | Endpoint | Başarılı | Hata |
-| --- | --- | --- | --- |
-| GET | `/health` | 200 | — |
-| GET | `/events` `?search=` & `?category=` | 200 | — |
-| GET | `/events/upcoming` | 200 · tarihe göre sıralı | — |
-| GET | `/events/:id` | 200 | 404 |
-| POST | `/events` | 201 | 400 |
-| PATCH | `/events/:id` | 200 · güncel kayıt | 400, 404 |
-| DELETE | `/events/:id` | 204 · gövde yok | 404 |
+| Method | Endpoint | Token | Başarılı | Hata |
+| --- | --- | --- | --- | --- |
+| GET | `/health` | — | 200 | — |
+| POST | `/auth/register` | — | 201 | 400, 409 |
+| POST | `/auth/login` | — | 200 · `{ token, user }` | 400, 401 |
+| GET | `/auth/me` | Gerekli | 200 | 401 |
+| GET | `/events` `?search=` & `?category=` | — | 200 | — |
+| GET | `/events/upcoming` | — | 200 · tarihe göre sıralı | — |
+| GET | `/events/:id` | — | 200 | 404 |
+| POST | `/events` | Gerekli | 201 | 400, 401 |
+| PATCH | `/events/:id` | Gerekli (sahibi) | 200 · güncel kayıt | 400, 401, 403, 404 |
+| DELETE | `/events/:id` | Gerekli (sahibi) | 204 · gövde yok | 401, 403, 404 |
 
-Sprint 8'den itibaren etkinlikler MongoDB'de tutulur; kimlikler MongoDB `_id`'sidir. Tarih her yerde `"GG-AA-YYYY"` (`"15-10-2026"`) biçimindedir. Bağlantı adresi yalnızca `backend/.env` dosyasındadır.
+Sprint 8'den itibaren etkinlikler MongoDB'de tutulur; kimlikler MongoDB `_id`'sidir. Tarih her yerde `"GG-AA-YYYY"` (`"15-10-2026"`) biçimindedir. Sprint 10'dan itibaren token `Authorization: Bearer <token>` başlığıyla gönderilir. Bağlantı adresi ve `JWT_SECRET` yalnızca `backend/.env` dosyasındadır.
 
 ---
 
@@ -221,3 +228,14 @@ Sprint 8'den itibaren etkinlikler MongoDB'de tutulur; kimlikler MongoDB `_id`'si
   - Seed'deki 6 etkinliğin 2'si geçmiş tarihli; `/events` 6, `/events/upcoming` 4 kayıt döner.
   - 404 yanıtı controller'daki tek `notFound` fonksiyonundan çıkar (GET, PATCH, DELETE).
   - Postman collection 18 istek / 45 teste güncellendi; Collection Runner ve `newman run https://webdersi.vercel.app/test.json` sonucu: 18 istek, 45 test, 0 hata (`backend/requests/run-results.json`). Frontend değişmedi.
+
+- **[Sprint 10 (Kayıt, giriş ve JWT)](./backend/README.md)**
+  - `bcryptjs` ve `jsonwebtoken` kuruldu; `.env`'e `JWT_SECRET` (`crypto.randomBytes` ile üretilmiş) ve `JWT_EXPIRES_IN=1h` eklendi, `.env.example`'da sahte değerleri var. `server.js` bu iki ayardan biri yoksa sunucuyu açmaz; kodda yedek secret yoktur.
+  - `User` modeli: `name`, `email` (`unique`, `lowercase`, `trim`), `passwordHash`; `toJSON.transform` ile `passwordHash` ve `__v` hiçbir yanıtta görünmez.
+  - `POST /auth/register` parolayı `bcrypt.hash(password, 10)` ile hash'leyip 201 döner; eksik alan ve 6 karakterden kısa parola 400, kayıtlı e-posta (büyük harfle yazılsa da) 409.
+  - `POST /auth/login` doğru parolaya `{ token, user }` döner; token'ın payload'ında yalnızca `sub` (kullanıcının `_id`'si) ve `exp` vardır. Yanlış parola ve kayıtsız e-posta aynı mesajla 401 (`Invalid email or password`).
+  - `middleware/auth.js` token'ı `jwt.verify` ile doğrular ve `req.user = { id }` yazar; token yok, bozuk, `Bearer` öneki yok, başka secret'la imzalı ya da süresi dolmuşsa 401. `GET /auth/me` token sahibini döner.
+  - Etkinliğe zorunlu `owner` alanı (`ObjectId`, `ref: "User"`) eklendi. `POST`, `PATCH`, `DELETE` token ister; `owner` body'den değil token'dan gelir ve PATCH ile değiştirilemez. GET'ler token'sız çalışmaya devam eder.
+  - `PATCH` ve `DELETE` önce etkinliği bulur (yoksa 404), sahibi token'daki kullanıcı değilse 403 döner; sahibi güncellerse 200, silerse 204.
+  - `npm run seed` kullanıcıları da temizler, rastgele parolası hash'lenmiş bir seed kullanıcısı oluşturur ve mevcut 6 etkinliği (içerikleri değişmeden) onun adına ekler.
+  - Postman collection 41 istek / 101 teste güncellendi; giriş istekleri token'ı collection değişkenine yazar, korumalı istekler Bearer Token ile kullanır. Newman sonucu: 41 istek, 101 test, 0 hata (`backend/requests/run-results.json`). Temiz klonda `npm install → npm run seed → npm run dev` denendi. Frontend değişmedi.
