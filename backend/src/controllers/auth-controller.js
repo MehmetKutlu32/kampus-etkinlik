@@ -86,3 +86,16 @@ export async function login(req, res, next) {
     next(err);
   }
 }
+
+// GET /auth/me  (önce requireAuth çalışır, req.user.id doludur)
+// Ön yüz "elimdeki token hâlâ geçerli mi, kim olarak girişliyim?" diye sorar.
+export async function me(req, res, next) {
+  try {
+    const user = await User.findById(req.user.id);
+    // Token geçerli ama kullanıcı silinmişse token artık kimseyi temsil etmez
+    if (!user) return hata(res, 401, "User no longer exists");
+    res.json(user);
+  } catch (err) {
+    next(err);
+  }
+}
