@@ -7,8 +7,8 @@ function notFound(res) {
   return res.status(404).json({ error: { message: "Event not found" } });
 }
 
-// PATCH ile değiştirilemeyecek alanlar
-const KORUNAN_ALANLAR = ["_id", "createdAt", "updatedAt", "__v"];
+// PATCH ile değiştirilemeyecek alanlar (owner: etkinlik başkasına devredilemez)
+const KORUNAN_ALANLAR = ["_id", "owner", "createdAt", "updatedAt", "__v"];
 
 // GET /events  (?search=git & ?category=Atölye isteğe bağlı, ikisi birlikte de olur)
 // Query string'den filtre nesnesi kurulur; await unutulursa res.json'a liste
@@ -59,9 +59,11 @@ export async function getEventById(req, res, next) {
   }
 }
 
-// POST /events
+// POST /events  (requireAuth'tan sonra; req.user.id token'dan gelir)
 // Doğrulamayı schema yapar (required, enum, minlength...); controller
 // ValidationError'ı 400'e çevirir. Sadece bilinen alanlar alınır.
+// owner body'den okunmaz: body'yi kullanıcı yazar, istediği id'yi koyabilir;
+// token'ı ise sunucu imzalamıştır, değiştirilemez.
 export async function createEvent(req, res, next) {
   try {
     // Postman'de Body › raw › Text ya da form-data seçilirse express.json
@@ -73,15 +75,9 @@ export async function createEvent(req, res, next) {
     }
     const { title, category, capacity, date, time, location, description } =
       req.body ?? {};
-    const event = await Event.create({
-      title,
-      category,
-      capacity,
-      date,
-      time,
-      location,
-      description,
-    });
+    const alanlar = { title, category, capacity, date, time, location, description };
+    // owner en sonda: body'de "owner" olsa bile burada token'daki id kazanır
+    const event = await Event.create({ ...alanlar, owner: req.user.id });
     res.status(201).json(event);
   } catch (err) {
     if (err.name === "ValidationError") {

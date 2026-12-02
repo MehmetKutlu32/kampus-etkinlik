@@ -23,6 +23,13 @@ const eventSchema = new mongoose.Schema(
     time: { type: String, default: "" },
     location: { type: String, trim: true, default: "" },
     description: { type: String, trim: true, maxlength: 500, default: "" },
+    // Etkinliği oluşturan kullanıcının _id'si. Body'den değil, token'dan gelir
+    // (createEvent'te req.user.id); PATCH ile değiştirilemez.
+    owner: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
   },
   {
     timestamps: true, // createdAt ve updatedAt kendiliğinden eklenir
