@@ -1,14 +1,14 @@
 {
-  "name": "Kampüs API · Sprint 9",
-  "source": "https://webdersi.vercel.app/test.json",
+  "name": "Kampüs API · Sprint 10",
+  "source": "requests/kampus-api.json",
   "runner": "newman",
-  "startedAt": "2026-11-25T06:24:54.111Z",
-  "totalTime": 5074,
+  "startedAt": "2026-12-02T06:21:26.974Z",
+  "totalTime": 8567,
   "status": "finished",
   "count": 1,
-  "totalRequests": 18,
-  "totalTests": 45,
-  "totalPass": 45,
+  "totalRequests": 41,
+  "totalTests": 101,
+  "totalPass": 101,
   "totalFail": 0,
   "errors": 0,
   "results": [
@@ -16,7 +16,7 @@
       "name": "01 Health",
       "method": "GET",
       "url": "http://localhost:3000/health",
-      "time": 21,
+      "time": 38,
       "responseCode": {
         "code": 200,
         "name": "OK"
@@ -24,7 +24,7 @@
       "tests": {
         "status 200": true,
         "status ok": true,
-        "student dolu": true
+        "öğrenci no 2416501002": true
       },
       "testPassFailCounts": {
         "status 200": {
@@ -35,17 +35,17 @@
           "pass": 1,
           "fail": 0
         },
-        "student dolu": {
+        "öğrenci no 2416501002": {
           "pass": 1,
           "fail": 0
         }
       }
     },
     {
-      "name": "02 Etkinlik listesi",
+      "name": "02 Etkinlik listesi (token'sız)",
       "method": "GET",
       "url": "http://localhost:3000/events",
-      "time": 142,
+      "time": 97,
       "responseCode": {
         "code": 200,
         "name": "OK"
@@ -54,7 +54,7 @@
         "status 200": true,
         "en az 6 kayıt": true,
         "tarihler GG-AA-YYYY": true,
-        "_id ve createdAt var": true
+        "her etkinliğin owner'ı bir _id": true
       },
       "testPassFailCounts": {
         "status 200": {
@@ -69,17 +69,17 @@
           "pass": 1,
           "fail": 0
         },
-        "_id ve createdAt var": {
+        "her etkinliğin owner'ı bir _id": {
           "pass": 1,
           "fail": 0
         }
       }
     },
     {
-      "name": "03 Tek etkinlik",
+      "name": "03 Tek etkinlik (token'sız)",
       "method": "GET",
-      "url": "http://localhost:3000/events/6b067ea49f4502206be38047",
-      "time": 115,
+      "url": "http://localhost:3000/events/6b0fb8e22646c4f0ac571e99",
+      "time": 127,
       "responseCode": {
         "code": 200,
         "name": "OK"
@@ -103,31 +103,455 @@
       "name": "04 Olmayan etkinlik (404)",
       "method": "GET",
       "url": "http://localhost:3000/events/yok",
-      "time": 9,
+      "time": 4,
       "responseCode": {
         "code": 404,
         "name": "Not Found"
       },
       "tests": {
         "status 404": true,
-        "hata mesajı var": true
+        "hata { error: { message } } biçiminde": true
       },
       "testPassFailCounts": {
         "status 404": {
           "pass": 1,
           "fail": 0
         },
-        "hata mesajı var": {
+        "hata { error: { message } } biçiminde": {
           "pass": 1,
           "fail": 0
         }
       }
     },
     {
-      "name": "05 Etkinlik oluştur (201)",
+      "name": "05 Kayıt A (201)",
+      "method": "POST",
+      "url": "http://localhost:3000/auth/register",
+      "time": 444,
+      "responseCode": {
+        "code": 201,
+        "name": "Created"
+      },
+      "tests": {
+        "status 201": true,
+        "_id, name, email var": true,
+        "yanıtta passwordHash yok": true,
+        "password da yok": true
+      },
+      "testPassFailCounts": {
+        "status 201": {
+          "pass": 1,
+          "fail": 0
+        },
+        "_id, name, email var": {
+          "pass": 1,
+          "fail": 0
+        },
+        "yanıtta passwordHash yok": {
+          "pass": 1,
+          "fail": 0
+        },
+        "password da yok": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "06 Kayıt B (201)",
+      "method": "POST",
+      "url": "http://localhost:3000/auth/register",
+      "time": 322,
+      "responseCode": {
+        "code": 201,
+        "name": "Created"
+      },
+      "tests": {
+        "status 201": true,
+        "yanıtta passwordHash yok": true
+      },
+      "testPassFailCounts": {
+        "status 201": {
+          "pass": 1,
+          "fail": 0
+        },
+        "yanıtta passwordHash yok": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "07 Aynı e-posta (409)",
+      "method": "POST",
+      "url": "http://localhost:3000/auth/register",
+      "time": 150,
+      "responseCode": {
+        "code": 409,
+        "name": "Conflict"
+      },
+      "tests": {
+        "status 409": true,
+        "hata { error: { message } } biçiminde": true
+      },
+      "testPassFailCounts": {
+        "status 409": {
+          "pass": 1,
+          "fail": 0
+        },
+        "hata { error: { message } } biçiminde": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "08 Aynı e-posta büyük harfle (409)",
+      "method": "POST",
+      "url": "http://localhost:3000/auth/register",
+      "time": 119,
+      "responseCode": {
+        "code": 409,
+        "name": "Conflict"
+      },
+      "tests": {
+        "status 409": true,
+        "hata { error: { message } } biçiminde": true
+      },
+      "testPassFailCounts": {
+        "status 409": {
+          "pass": 1,
+          "fail": 0
+        },
+        "hata { error: { message } } biçiminde": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "09 Eksik alan (400)",
+      "method": "POST",
+      "url": "http://localhost:3000/auth/register",
+      "time": 5,
+      "responseCode": {
+        "code": 400,
+        "name": "Bad Request"
+      },
+      "tests": {
+        "status 400": true,
+        "hata { error: { message } } biçiminde": true
+      },
+      "testPassFailCounts": {
+        "status 400": {
+          "pass": 1,
+          "fail": 0
+        },
+        "hata { error: { message } } biçiminde": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "10 Kısa parola (400)",
+      "method": "POST",
+      "url": "http://localhost:3000/auth/register",
+      "time": 4,
+      "responseCode": {
+        "code": 400,
+        "name": "Bad Request"
+      },
+      "tests": {
+        "status 400": true,
+        "hata { error: { message } } biçiminde": true
+      },
+      "testPassFailCounts": {
+        "status 400": {
+          "pass": 1,
+          "fail": 0
+        },
+        "hata { error: { message } } biçiminde": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "11 Giriş A (200)",
+      "method": "POST",
+      "url": "http://localhost:3000/auth/login",
+      "time": 177,
+      "responseCode": {
+        "code": 200,
+        "name": "OK"
+      },
+      "tests": {
+        "status 200": true,
+        "{ token, user } döndü": true,
+        "accessToken / jwt alanı yok": true,
+        "yanıtta passwordHash yok": true,
+        "JWT üç parça": true,
+        "payload: sub = kullanıcının _id'si, exp var": true,
+        "payload'da parola yok": true
+      },
+      "testPassFailCounts": {
+        "status 200": {
+          "pass": 1,
+          "fail": 0
+        },
+        "{ token, user } döndü": {
+          "pass": 1,
+          "fail": 0
+        },
+        "accessToken / jwt alanı yok": {
+          "pass": 1,
+          "fail": 0
+        },
+        "yanıtta passwordHash yok": {
+          "pass": 1,
+          "fail": 0
+        },
+        "JWT üç parça": {
+          "pass": 1,
+          "fail": 0
+        },
+        "payload: sub = kullanıcının _id'si, exp var": {
+          "pass": 1,
+          "fail": 0
+        },
+        "payload'da parola yok": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "12 Giriş B (200)",
+      "method": "POST",
+      "url": "http://localhost:3000/auth/login",
+      "time": 272,
+      "responseCode": {
+        "code": 200,
+        "name": "OK"
+      },
+      "tests": {
+        "status 200": true
+      },
+      "testPassFailCounts": {
+        "status 200": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "13 Yanlış parola (401)",
+      "method": "POST",
+      "url": "http://localhost:3000/auth/login",
+      "time": 220,
+      "responseCode": {
+        "code": 401,
+        "name": "Unauthorized"
+      },
+      "tests": {
+        "status 401": true,
+        "hata { error: { message } } biçiminde": true
+      },
+      "testPassFailCounts": {
+        "status 401": {
+          "pass": 1,
+          "fail": 0
+        },
+        "hata { error: { message } } biçiminde": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "14 Kayıtsız e-posta (401, aynı mesaj)",
+      "method": "POST",
+      "url": "http://localhost:3000/auth/login",
+      "time": 214,
+      "responseCode": {
+        "code": 401,
+        "name": "Unauthorized"
+      },
+      "tests": {
+        "status 401": true,
+        "hata { error: { message } } biçiminde": true,
+        "yanlış parola ile aynı mesaj": true
+      },
+      "testPassFailCounts": {
+        "status 401": {
+          "pass": 1,
+          "fail": 0
+        },
+        "hata { error: { message } } biçiminde": {
+          "pass": 1,
+          "fail": 0
+        },
+        "yanlış parola ile aynı mesaj": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "15 Ben kimim, token'la (200)",
+      "method": "GET",
+      "url": "http://localhost:3000/auth/me",
+      "time": 123,
+      "responseCode": {
+        "code": 200,
+        "name": "OK"
+      },
+      "tests": {
+        "status 200": true,
+        "yanıtta passwordHash yok": true,
+        "token sahibi A": true
+      },
+      "testPassFailCounts": {
+        "status 200": {
+          "pass": 1,
+          "fail": 0
+        },
+        "yanıtta passwordHash yok": {
+          "pass": 1,
+          "fail": 0
+        },
+        "token sahibi A": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "16 Ben kimim, token'sız (401)",
+      "method": "GET",
+      "url": "http://localhost:3000/auth/me",
+      "time": 2,
+      "responseCode": {
+        "code": 401,
+        "name": "Unauthorized"
+      },
+      "tests": {
+        "status 401": true,
+        "hata { error: { message } } biçiminde": true
+      },
+      "testPassFailCounts": {
+        "status 401": {
+          "pass": 1,
+          "fail": 0
+        },
+        "hata { error: { message } } biçiminde": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "17 Ben kimim, bozuk token (401)",
+      "method": "GET",
+      "url": "http://localhost:3000/auth/me",
+      "time": 2,
+      "responseCode": {
+        "code": 401,
+        "name": "Unauthorized"
+      },
+      "tests": {
+        "status 401": true,
+        "hata { error: { message } } biçiminde": true
+      },
+      "testPassFailCounts": {
+        "status 401": {
+          "pass": 1,
+          "fail": 0
+        },
+        "hata { error: { message } } biçiminde": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "18 Ben kimim, Bearer öneki yok (401)",
+      "method": "GET",
+      "url": "http://localhost:3000/auth/me",
+      "time": 3,
+      "responseCode": {
+        "code": 401,
+        "name": "Unauthorized"
+      },
+      "tests": {
+        "status 401": true,
+        "hata { error: { message } } biçiminde": true
+      },
+      "testPassFailCounts": {
+        "status 401": {
+          "pass": 1,
+          "fail": 0
+        },
+        "hata { error: { message } } biçiminde": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "19 Ben kimim, başka secret'la imzalı (401)",
+      "method": "GET",
+      "url": "http://localhost:3000/auth/me",
+      "time": 4,
+      "responseCode": {
+        "code": 401,
+        "name": "Unauthorized"
+      },
+      "tests": {
+        "status 401": true,
+        "hata { error: { message } } biçiminde": true
+      },
+      "testPassFailCounts": {
+        "status 401": {
+          "pass": 1,
+          "fail": 0
+        },
+        "hata { error: { message } } biçiminde": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "20 Token'sız etkinlik oluşturma (401)",
       "method": "POST",
       "url": "http://localhost:3000/events",
-      "time": 386,
+      "time": 2,
+      "responseCode": {
+        "code": 401,
+        "name": "Unauthorized"
+      },
+      "tests": {
+        "status 401": true,
+        "hata { error: { message } } biçiminde": true
+      },
+      "testPassFailCounts": {
+        "status 401": {
+          "pass": 1,
+          "fail": 0
+        },
+        "hata { error: { message } } biçiminde": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "21 Etkinlik oluştur A, body'de sahte owner (201)",
+      "method": "POST",
+      "url": "http://localhost:3000/events",
+      "time": 331,
       "responseCode": {
         "code": 201,
         "name": "Created"
@@ -135,7 +559,8 @@
       "tests": {
         "status 201": true,
         "_id döndü": true,
-        "tarih 20-12-2026": true
+        "tarih 20-12-2026": true,
+        "owner token'dan: A (body'deki B yok sayıldı)": true
       },
       "testPassFailCounts": {
         "status 201": {
@@ -149,91 +574,220 @@
         "tarih 20-12-2026": {
           "pass": 1,
           "fail": 0
+        },
+        "owner token'dan: A (body'deki B yok sayıldı)": {
+          "pass": 1,
+          "fail": 0
         }
       }
     },
     {
-      "name": "06 Eksik veri (400)",
+      "name": "22 Eksik veri (400)",
       "method": "POST",
       "url": "http://localhost:3000/events",
-      "time": 7,
+      "time": 5,
       "responseCode": {
         "code": 400,
         "name": "Bad Request"
       },
       "tests": {
         "status 400": true,
-        "hata mesajı var": true
+        "hata { error: { message } } biçiminde": true
       },
       "testPassFailCounts": {
         "status 400": {
           "pass": 1,
           "fail": 0
         },
-        "hata mesajı var": {
+        "hata { error: { message } } biçiminde": {
           "pass": 1,
           "fail": 0
         }
       }
     },
     {
-      "name": "07 Yanlış tarih biçimi (400)",
+      "name": "23 Yanlış tarih biçimi (400)",
       "method": "POST",
       "url": "http://localhost:3000/events",
-      "time": 8,
+      "time": 6,
       "responseCode": {
         "code": 400,
         "name": "Bad Request"
       },
       "tests": {
         "status 400": true,
-        "hata mesajı var": true
+        "hata { error: { message } } biçiminde": true
       },
       "testPassFailCounts": {
         "status 400": {
           "pass": 1,
           "fail": 0
         },
-        "hata mesajı var": {
+        "hata { error: { message } } biçiminde": {
           "pass": 1,
           "fail": 0
         }
       }
     },
     {
-      "name": "08 Güncelle (200)",
+      "name": "24 B, A'nın etkinliğini günceller (403)",
       "method": "PATCH",
-      "url": "http://localhost:3000/events/6b067f36ae08a36ec3b04cef",
-      "time": 171,
+      "url": "http://localhost:3000/events/6b0fb8eb2a703547ce9540e2",
+      "time": 161,
+      "responseCode": {
+        "code": 403,
+        "name": "Forbidden"
+      },
+      "tests": {
+        "status 403": true,
+        "hata { error: { message } } biçiminde": true
+      },
+      "testPassFailCounts": {
+        "status 403": {
+          "pass": 1,
+          "fail": 0
+        },
+        "hata { error: { message } } biçiminde": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "25 B, A'nın etkinliğini siler (403)",
+      "method": "DELETE",
+      "url": "http://localhost:3000/events/6b0fb8eb2a703547ce9540e2",
+      "time": 120,
+      "responseCode": {
+        "code": 403,
+        "name": "Forbidden"
+      },
+      "tests": {
+        "status 403": true,
+        "hata { error: { message } } biçiminde": true
+      },
+      "testPassFailCounts": {
+        "status 403": {
+          "pass": 1,
+          "fail": 0
+        },
+        "hata { error: { message } } biçiminde": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "26 B, seed etkinliğini siler (403)",
+      "method": "DELETE",
+      "url": "http://localhost:3000/events/6b0fb8e22646c4f0ac571e99",
+      "time": 114,
+      "responseCode": {
+        "code": 403,
+        "name": "Forbidden"
+      },
+      "tests": {
+        "status 403": true,
+        "hata { error: { message } } biçiminde": true
+      },
+      "testPassFailCounts": {
+        "status 403": {
+          "pass": 1,
+          "fail": 0
+        },
+        "hata { error: { message } } biçiminde": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "27 Token'sız güncelleme (401)",
+      "method": "PATCH",
+      "url": "http://localhost:3000/events/6b0fb8eb2a703547ce9540e2",
+      "time": 4,
+      "responseCode": {
+        "code": 401,
+        "name": "Unauthorized"
+      },
+      "tests": {
+        "status 401": true,
+        "hata { error: { message } } biçiminde": true
+      },
+      "testPassFailCounts": {
+        "status 401": {
+          "pass": 1,
+          "fail": 0
+        },
+        "hata { error: { message } } biçiminde": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "28 Token'sız silme (401)",
+      "method": "DELETE",
+      "url": "http://localhost:3000/events/6b0fb8eb2a703547ce9540e2",
+      "time": 2,
+      "responseCode": {
+        "code": 401,
+        "name": "Unauthorized"
+      },
+      "tests": {
+        "status 401": true,
+        "hata { error: { message } } biçiminde": true
+      },
+      "testPassFailCounts": {
+        "status 401": {
+          "pass": 1,
+          "fail": 0
+        },
+        "hata { error: { message } } biçiminde": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "29 A günceller (200)",
+      "method": "PATCH",
+      "url": "http://localhost:3000/events/6b0fb8eb2a703547ce9540e2",
+      "time": 231,
       "responseCode": {
         "code": 200,
         "name": "OK"
       },
       "tests": {
         "status 200": true,
-        "capacity 55": true,
-        "diğer alanlar değişmedi": true
+        "capacity 55 (B'nin 999'u yazılmamış)": true,
+        "diğer alanlar değişmedi": true,
+        "owner hâlâ A": true
       },
       "testPassFailCounts": {
         "status 200": {
           "pass": 1,
           "fail": 0
         },
-        "capacity 55": {
+        "capacity 55 (B'nin 999'u yazılmamış)": {
           "pass": 1,
           "fail": 0
         },
         "diğer alanlar değişmedi": {
           "pass": 1,
           "fail": 0
+        },
+        "owner hâlâ A": {
+          "pass": 1,
+          "fail": 0
         }
       }
     },
     {
-      "name": "09 Tarih güncelle (200)",
+      "name": "30 A tarih günceller (200)",
       "method": "PATCH",
-      "url": "http://localhost:3000/events/6b067f36ae08a36ec3b04cef",
-      "time": 90,
+      "url": "http://localhost:3000/events/6b0fb8eb2a703547ce9540e2",
+      "time": 240,
       "responseCode": {
         "code": 200,
         "name": "OK"
@@ -254,106 +808,130 @@
       }
     },
     {
-      "name": "10 Boş body (400)",
+      "name": "31 Boş body (400)",
       "method": "PATCH",
-      "url": "http://localhost:3000/events/6b067f36ae08a36ec3b04cef",
-      "time": 5,
+      "url": "http://localhost:3000/events/6b0fb8eb2a703547ce9540e2",
+      "time": 221,
       "responseCode": {
         "code": 400,
         "name": "Bad Request"
       },
       "tests": {
         "status 400": true,
-        "hata mesajı var": true
+        "hata { error: { message } } biçiminde": true
       },
       "testPassFailCounts": {
         "status 400": {
           "pass": 1,
           "fail": 0
         },
-        "hata mesajı var": {
+        "hata { error: { message } } biçiminde": {
           "pass": 1,
           "fail": 0
         }
       }
     },
     {
-      "name": "11 Geçersiz kategori (400)",
+      "name": "32 Geçersiz kategori (400)",
       "method": "PATCH",
-      "url": "http://localhost:3000/events/6b067f36ae08a36ec3b04cef",
-      "time": 9,
+      "url": "http://localhost:3000/events/6b0fb8eb2a703547ce9540e2",
+      "time": 77,
       "responseCode": {
         "code": 400,
         "name": "Bad Request"
       },
       "tests": {
         "status 400": true,
-        "hata mesajı var": true
+        "hata { error: { message } } biçiminde": true
       },
       "testPassFailCounts": {
         "status 400": {
           "pass": 1,
           "fail": 0
         },
-        "hata mesajı var": {
+        "hata { error: { message } } biçiminde": {
           "pass": 1,
           "fail": 0
         }
       }
     },
     {
-      "name": "12 _id değiştirme (400)",
+      "name": "33 _id değiştirme (400)",
       "method": "PATCH",
-      "url": "http://localhost:3000/events/6b067f36ae08a36ec3b04cef",
-      "time": 5,
+      "url": "http://localhost:3000/events/6b0fb8eb2a703547ce9540e2",
+      "time": 183,
       "responseCode": {
         "code": 400,
         "name": "Bad Request"
       },
       "tests": {
         "status 400": true,
-        "hata mesajı var": true
+        "hata { error: { message } } biçiminde": true
       },
       "testPassFailCounts": {
         "status 400": {
           "pass": 1,
           "fail": 0
         },
-        "hata mesajı var": {
+        "hata { error: { message } } biçiminde": {
           "pass": 1,
           "fail": 0
         }
       }
     },
     {
-      "name": "13 Olmayan id güncelle (404)",
+      "name": "34 owner değiştirme (400)",
+      "method": "PATCH",
+      "url": "http://localhost:3000/events/6b0fb8eb2a703547ce9540e2",
+      "time": 120,
+      "responseCode": {
+        "code": 400,
+        "name": "Bad Request"
+      },
+      "tests": {
+        "status 400": true,
+        "hata { error: { message } } biçiminde": true
+      },
+      "testPassFailCounts": {
+        "status 400": {
+          "pass": 1,
+          "fail": 0
+        },
+        "hata { error: { message } } biçiminde": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "35 Olmayan id güncelle (404)",
       "method": "PATCH",
       "url": "http://localhost:3000/events/yok",
-      "time": 5,
+      "time": 4,
       "responseCode": {
         "code": 404,
         "name": "Not Found"
       },
       "tests": {
         "status 404": true,
-        "hata mesajı var": true
+        "hata { error: { message } } biçiminde": true
       },
       "testPassFailCounts": {
         "status 404": {
           "pass": 1,
           "fail": 0
         },
-        "hata mesajı var": {
+        "hata { error: { message } } biçiminde": {
           "pass": 1,
           "fail": 0
         }
       }
     },
     {
-      "name": "14 Arama",
+      "name": "36 Arama",
       "method": "GET",
-      "url": "http://localhost:3000/events?search=atölye",
-      "time": 1131,
+      "url": "http://localhost:3000/events?search=at%C3%B6lye",
+      "time": 133,
       "responseCode": {
         "code": 200,
         "name": "OK"
@@ -379,10 +957,10 @@
       }
     },
     {
-      "name": "15 Arama + kategori",
+      "name": "37 Arama + kategori",
       "method": "GET",
-      "url": "http://localhost:3000/events?search=atölye&category=Atölye",
-      "time": 718,
+      "url": "http://localhost:3000/events?search=at%C3%B6lye&category=At%C3%B6lye",
+      "time": 94,
       "responseCode": {
         "code": 200,
         "name": "OK"
@@ -408,10 +986,10 @@
       }
     },
     {
-      "name": "16 Yaklaşan etkinlikler",
+      "name": "38 Yaklaşan etkinlikler",
       "method": "GET",
       "url": "http://localhost:3000/events/upcoming",
-      "time": 482,
+      "time": 142,
       "responseCode": {
         "code": 200,
         "name": "OK"
@@ -442,10 +1020,10 @@
       }
     },
     {
-      "name": "17 Sil (204)",
+      "name": "39 A siler (204)",
       "method": "DELETE",
-      "url": "http://localhost:3000/events/6b067f36ae08a36ec3b04cef",
-      "time": 94,
+      "url": "http://localhost:3000/events/6b0fb8eb2a703547ce9540e2",
+      "time": 310,
       "responseCode": {
         "code": 204,
         "name": "No Content"
@@ -466,24 +1044,48 @@
       }
     },
     {
-      "name": "18 Tekrar sil (404)",
+      "name": "40 Tekrar sil (404)",
       "method": "DELETE",
-      "url": "http://localhost:3000/events/6b067f36ae08a36ec3b04cef",
-      "time": 163,
+      "url": "http://localhost:3000/events/6b0fb8eb2a703547ce9540e2",
+      "time": 118,
       "responseCode": {
         "code": 404,
         "name": "Not Found"
       },
       "tests": {
         "status 404": true,
-        "hata mesajı var": true
+        "hata { error: { message } } biçiminde": true
       },
       "testPassFailCounts": {
         "status 404": {
           "pass": 1,
           "fail": 0
         },
-        "hata mesajı var": {
+        "hata { error: { message } } biçiminde": {
+          "pass": 1,
+          "fail": 0
+        }
+      }
+    },
+    {
+      "name": "41 Seed etkinliği hâlâ yerinde (200)",
+      "method": "GET",
+      "url": "http://localhost:3000/events/6b0fb8e22646c4f0ac571e99",
+      "time": 90,
+      "responseCode": {
+        "code": 200,
+        "name": "OK"
+      },
+      "tests": {
+        "status 200": true,
+        "B silememiş": true
+      },
+      "testPassFailCounts": {
+        "status 200": {
+          "pass": 1,
+          "fail": 0
+        },
+        "B silememiş": {
           "pass": 1,
           "fail": 0
         }
