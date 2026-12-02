@@ -4,6 +4,16 @@ import { connectDatabase } from "./config/database.js";
 
 const PORT = process.env.PORT || 3000;
 
+// Token ayarları yoksa sunucu hiç açılmaz. Kodda yedek değer yoktur:
+// secret yalnızca .env'den gelir, unutulursa burada hemen fark edilir.
+const eksikAyarlar = ["JWT_SECRET", "JWT_EXPIRES_IN"].filter(
+  (ad) => !process.env[ad]
+);
+if (eksikAyarlar.length > 0) {
+  console.error(`Sunucu başlatılamadı: ${eksikAyarlar.join(", ")} tanımlı değil (.env)`);
+  process.exit(1);
+}
+
 // Önce veritabanı, sonra sunucu: bağlantı yoksa istek kabul etmeyiz.
 try {
   await connectDatabase();
