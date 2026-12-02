@@ -1,10 +1,19 @@
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 import { User } from "../models/user-model.js";
 
 // bcrypt maliyeti: büyüdükçe hash yavaşlar, parola tahmini zorlaşır
 const HASH_MALIYETI = 10;
 const EN_KISA_PAROLA = 6;
 const EPOSTA_BICIMI = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// "Kullanıcı yok" ile "parola yanlış" aynı yanıtı alır; ayrı mesaj olursa
+// e-posta deneyerek kimin kayıtlı olduğu öğrenilir.
+const GIRIS_HATASI = "Invalid email or password";
+
+// Kullanıcı bulunamasa da bir compare yapılır; yanıt süresi de ele vermesin.
+// Bu, hiçbir hesaba ait olmayan bir hash'tir (gizli bilgi değil).
+const SAHTE_HASH = bcrypt.hashSync("kampus-zamanlama-esitleme", HASH_MALIYETI);
 
 // Bütün hatalar Sprint 8'den beri aynı biçimde: { error: { message } }
 function hata(res, status, message) {
@@ -46,6 +55,34 @@ export async function register(req, res, next) {
     // Aynı anda gelen iki kayıt findOne'ı birlikte geçebilir; unique index yakalar
     if (err.code === 11000) return hata(res, 409, "Email is already registered");
     if (err.name === "ValidationError") return hata(res, 400, err.message);
+    next(err);
+  }
+}
+
+// POST /auth/login
+// Doğru e-posta + parola -> 200 { token, user }. Token'ın payload'ında
+// yalnızca kullanıcının _id'si (sub) ve son geçerlilik zamanı (exp) olur;
+// payload herkesçe okunabilir, içine parola konmaz.
+export async function login(req, res, next) {
+  try {
+    if (!req.is("application/json")) {
+      return hata(res, 400, "Body must be JSON (Content-Type: application/json)");
+    }
+    const { email, password } = req.body ?? {};
+    if (bos(email) || bos(password)) {
+      return hata(res, 400, "email and password are required");
+    }
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
+    // Hash'ler === ile karşılaştırılamaz (her hash'te farklı salt); compare yapar
+    const parolaDogru = await bcrypt.compare(password, user ? user.passwordHash : SAHTE_HASH);
+    if (!user || !parolaDogru) {
+      return hata(res, 401, GIRIS_HATASI);
+    }
+    const token = jwt.sign({ sub: user._id.toString() }, process.env.JWT_SECRET, {
+      expiresIn: process.env.JWT_EXPIRES_IN,
+    });
+    res.json({ token, user }); // alan adı token; accessToken ya da jwt değil
+  } catch (err) {
     next(err);
   }
 }
