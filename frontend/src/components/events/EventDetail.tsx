@@ -4,9 +4,10 @@ import { apiDateToInput, formatDate } from "../../utils/format-date";
 
 interface EventDetailProps {
   event: CampusEvent;
+  canEdit: boolean; // giriş yapan kullanıcı etkinliğin sahibi mi?
 }
 
-function EventDetail({ event }: EventDetailProps) {
+function EventDetail({ event, canEdit }: EventDetailProps) {
   return (
     <article className="detay">
       <section className="detay-grid">
@@ -46,9 +47,11 @@ function EventDetail({ event }: EventDetailProps) {
         <Link to="/events" className="listeye-don-link">
           &larr; Listeye dön
         </Link>
-        <Link to={`/admin/${event._id}/edit`} className="buton-guncelle-link">
-          Bu etkinliği güncelle
-        </Link>
+        {canEdit && (
+          <Link to={`/admin/${event._id}/edit`} className="buton-guncelle-link">
+            Bu etkinliği güncelle
+          </Link>
+        )}
       </div>
     </article>
   );

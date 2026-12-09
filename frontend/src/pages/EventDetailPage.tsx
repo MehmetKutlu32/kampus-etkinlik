@@ -4,12 +4,14 @@ import { getErrorMessage } from "../api/client";
 import { getEventById } from "../api/event-service";
 import { ErrorMessage, Loading } from "../components/common/Status";
 import EventDetail from "../components/events/EventDetail";
+import { useAuth } from "../context/AuthContext";
 import type { CampusEvent } from "../types/campus-event";
 
 // Detay listeden bulunmaz: adres doğrudan açılabilir, o an liste henüz
 // yüklenmemiş olabilir. Sayfa kendi verisini id ile kendisi ister.
 function EventDetailPage() {
   const { id = "" } = useParams(); // 1. adres
+  const { user } = useAuth();
   const [event, setEvent] = useState<CampusEvent | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -52,7 +54,8 @@ function EventDetailPage() {
   return (
     <>
       <h2>{event.title}</h2>
-      <EventDetail event={event} />
+      {/* "Bu etkinliği güncelle" yalnızca sahibine */}
+      <EventDetail event={event} canEdit={user !== null && event.owner === user._id} />
     </>
   );
 }

@@ -834,6 +834,11 @@ footer p {
   gap: var(--bosluk-s);
 }
 
+/* Başkasının etkinliği: Düzenle ve Sil yok */
+.sahip-degil {
+  color: var(--renk-metin-hafif);
+}
+
 .buton-sil,
 .buton-sil:hover {
   background: var(--renk-hata);
