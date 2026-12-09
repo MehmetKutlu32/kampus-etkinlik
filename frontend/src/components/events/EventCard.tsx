@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import type { CampusEvent } from "../../types/campus-event";
-import { formatDate } from "../../utils/format-date";
+import { apiDateToInput, formatDate } from "../../utils/format-date";
 
 interface EventCardProps {
   event: CampusEvent;
@@ -13,7 +13,7 @@ function EventCard({ event }: EventCardProps) {
         <span className="kategori-etiket">{event.category}</span>
         <h2>{event.title}</h2>
         <p className="bilgi-satir">
-          <time dateTime={`${event.date}T${event.time}`}>
+          <time dateTime={`${apiDateToInput(event.date)}T${event.time}`}>
             Tarih: {formatDate(event.date)}, {event.time}
           </time>
         </p>
@@ -21,7 +21,7 @@ function EventCard({ event }: EventCardProps) {
         <p className="bilgi-satir">Kontenjan: {event.capacity} kişi</p>
         <p className="aciklama">{event.description}</p>
       </div>
-      <Link to={`/events/${event.id}`} className="detay-buton">
+      <Link to={`/events/${event._id}`} className="detay-buton">
         Detayları gör
       </Link>
     </article>

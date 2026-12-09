@@ -2,6 +2,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import EventForm from "../components/forms/EventForm";
 import { useEvents } from "../context/EventsContext";
 import { findEventById } from "../utils/filter-events";
+import { apiDateToInput } from "../utils/format-date";
 import NotFoundPage from "./NotFoundPage";
 
 function EditEventPage() {
@@ -15,11 +16,15 @@ function EditEventPage() {
     <div className="form-kart">
       <h2>Etkinlik Güncelle</h2>
       <EventForm
-        // Etkinlikte kontenjan sayı, formda metin
-        initialData={{ ...event, capacity: String(event.capacity) }}
+        // Etkinlikte kontenjan sayı, formda metin; tarih kutunun biçimine çevrilir
+        initialData={{
+          ...event,
+          capacity: String(event.capacity),
+          date: apiDateToInput(event.date),
+        }}
         submitText="Güncelle"
         onSubmit={(data) => {
-          updateEvent(event.id, data);
+          updateEvent(event._id, data);
           navigate("/admin");
         }}
       />

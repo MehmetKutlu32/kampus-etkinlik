@@ -2,6 +2,7 @@ import { createContext, useContext, useState } from "react";
 import type { ReactNode } from "react";
 import { events as initialEvents } from "../data/events";
 import type { CampusEvent, Category, EventFormData } from "../types/campus-event";
+import { inputDateToApi } from "../utils/format-date";
 
 interface EventsContextValue {
   events: CampusEvent[];
@@ -13,17 +14,17 @@ interface EventsContextValue {
 const EventsContext = createContext<EventsContextValue | null>(null);
 
 // toEvent: form verisini CampusEvent'e çevirir
-function toEvent(id: string, data: EventFormData): CampusEvent {
+function toEvent(_id: string, data: EventFormData): CampusEvent {
   return {
-    id,
+    _id,
     title: data.title.trim(),
     category: data.category as Category,
     capacity: Number(data.capacity),
-    date: data.date,
+    date: inputDateToApi(data.date),
     time: data.time,
     location: data.location.trim(),
     description: data.description.trim(),
-    image: data.image,
+    owner: "",
   };
 }
 
@@ -36,11 +37,11 @@ export function EventsProvider({ children }: { children: ReactNode }) {
   }
 
   function updateEvent(id: string, data: EventFormData) {
-    setEvents(events.map((e) => (e.id === id ? toEvent(id, data) : e)));
+    setEvents(events.map((e) => (e._id === id ? toEvent(id, data) : e)));
   }
 
   function deleteEvent(id: string) {
-    setEvents(events.filter((e) => e.id !== id));
+    setEvents(events.filter((e) => e._id !== id));
   }
 
   return (
