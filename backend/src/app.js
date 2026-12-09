@@ -6,7 +6,10 @@ import eventRoutes from "./routes/event-routes.js";
 const app = express();
 
 // Middleware: her istek route'a gelmeden önce buradan geçer
-app.use(cors());
+// CORS: yalnızca kendi frontend adresimize izin veriyoruz (backend/.env → CORS_ORIGIN).
+// Ayarsız cors() internetteki her siteye "API'mi kullanabilirsin" demekti.
+// Adres harfi harfine eşleşmeli: http://localhost:5173 (sonunda / yok).
+app.use(cors({ origin: process.env.CORS_ORIGIN }));
 app.use(express.json()); // JSON body -> req.body
 
 // Sunucu ayakta mı?

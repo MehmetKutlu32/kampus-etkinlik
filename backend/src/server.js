@@ -4,9 +4,10 @@ import { connectDatabase } from "./config/database.js";
 
 const PORT = process.env.PORT || 3000;
 
-// Token ayarları yoksa sunucu hiç açılmaz. Kodda yedek değer yoktur:
+// Token ve CORS ayarları yoksa sunucu hiç açılmaz. Kodda yedek değer yoktur:
 // secret yalnızca .env'den gelir, unutulursa burada hemen fark edilir.
-const eksikAyarlar = ["JWT_SECRET", "JWT_EXPIRES_IN"].filter(
+// CORS_ORIGIN boş kalsaydı cors() her adrese (*) izin verirdi.
+const eksikAyarlar = ["JWT_SECRET", "JWT_EXPIRES_IN", "CORS_ORIGIN"].filter(
   (ad) => !process.env[ad]
 );
 if (eksikAyarlar.length > 0) {
