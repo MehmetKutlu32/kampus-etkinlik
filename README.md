@@ -52,6 +52,7 @@ Kampüs içindeki seminer, atölye ve söyleşilerin listelendiği, detayların�
 │   ├── etkinlik-ekle.html
 │   └── etkinlik-guncelle.html
 ├── frontend/
+│   ├── .env.example             VITE_API_BASE_URL (gerçek .env repoya girmez)
 │   ├── index.html
 │   ├── package.json
 │   ├── vercel.json
@@ -63,18 +64,24 @@ Kampüs içindeki seminer, atölye ve söyleşilerin listelendiği, detayların�
 │       ├── App.tsx
 │       ├── App.css
 │       ├── index.css
-│       ├── main.tsx
+│       ├── main.tsx      AuthProvider > EventsProvider > App
+│       ├── vite-env.d.ts import.meta.env tipi
+│       ├── api/
+│       │   ├── client.ts         Tek Axios istemcisi, Bearer interceptor, hata mesajı yardımcısı
+│       │   ├── event-service.ts  getEvents, getUpcomingEvents, getEventById, createEvent, updateEvent, deleteEvent
+│       │   └── auth-service.ts   register, login, getCurrentUser
 │       ├── components/
 │       │   ├── layout/   Header, Navigation, Footer
 │       │   ├── events/   EventCard, EventList, EventFilter, EventDetail
-│       │   └── forms/    EventForm
-│       ├── context/EventsContext.tsx
+│       │   ├── forms/    EventForm
+│       │   ├── auth/     ProtectedRoute
+│       │   └── common/   Status (Loading, ErrorMessage)
+│       ├── context/      AuthContext.tsx, EventsContext.tsx
 │       ├── pages/        HomePage, EventsPage, EventDetailPage,
 │       │                 AdminPage, AddEventPage, EditEventPage,
 │       │                 LoginPage, RegisterPage, ForgotPasswordPage,
 │       │                 NotFoundPage
-│       ├── data/events.ts
-│       ├── types/campus-event.ts
+│       ├── types/        campus-event.ts, user.ts
 │       └── utils/        filter-events.ts, format-date.ts, validate-event.ts
 └── backend/
     ├── README.md                REST sözleşmesi ve çalıştırma
@@ -86,8 +93,8 @@ Kampüs içindeki seminer, atölye ve söyleşilerin listelendiği, detayların�
     │   ├── kampus-api.json      Postman collection (41 istek, 101 test)
     │   └── run-results.json     Newman sonucu (41 istek, 101 test, 0 hata)
     └── src/
-        ├── app.js               Express uygulaması, middleware, /auth ve /events bağlama, hata yakalayıcı
-        ├── server.js            .env'i okur, JWT ayarı yoksa durur, önce MongoDB'ye bağlanır, sonra portu dinler
+        ├── app.js               Express uygulaması, CORS (yalnızca CORS_ORIGIN), /auth ve /events bağlama, hata yakalayıcı
+        ├── server.js            .env'i okur, JWT/CORS ayarı yoksa durur, önce MongoDB'ye bağlanır, sonra portu dinler
         ├── seed.js              npm run seed: seed kullanıcısı + ona ait 6 örnek etkinlik
         ├── config/database.js   MONGODB_URI ile Mongoose bağlantısı
         ├── middleware/auth.js   requireAuth: Bearer token'ı jwt.verify ile doğrular
@@ -105,23 +112,29 @@ Kampüs içindeki seminer, atölye ve söyleşilerin listelendiği, detayların�
 
 ## ⚙️ Kurulum
 
-**Frontend**
+İki ayrı program çalışır; iki terminal açılır, ikisi de açık olmalıdır.
 
-```bash
-cd frontend
-npm install
-npm run dev      # http://localhost:5173
-```
-
-**Backend**
+**Backend** (1. terminal)
 
 ```bash
 cd backend
 npm install
 cp .env.example .env   # MONGODB_URI ve JWT_SECRET'ı kendi değerlerinle değiştir
+                       # CORS_ORIGIN=http://localhost:5173 (sonunda / yok)
 npm run seed           # 1 seed kullanıcısı + 6 örnek etkinlik
 npm run dev            # http://localhost:3000
 ```
+
+**Frontend** (2. terminal)
+
+```bash
+cd frontend
+npm install
+cp .env.example .env   # VITE_API_BASE_URL=http://localhost:3000
+npm run dev            # http://localhost:5173
+```
+
+`.env` değiştirilince Vite ve backend yeniden başlatılmalıdır.
 
 ---
 
@@ -135,9 +148,9 @@ npm run dev            # http://localhost:3000
 | `/login` | LoginPage |
 | `/register` | RegisterPage |
 | `/forgot-password` | ForgotPasswordPage |
-| `/admin` | AdminPage |
-| `/admin/new` | AddEventPage |
-| `/admin/:id/edit` | EditEventPage |
+| `/admin` | AdminPage (giriş ister) |
+| `/admin/new` | AddEventPage (giriş ister) |
+| `/admin/:id/edit` | EditEventPage (giriş ister, yalnızca sahibi) |
 | `*` | NotFoundPage |
 
 ---
@@ -159,7 +172,7 @@ Ayrıntılar ve REST sözleşmesi: [backend/README.md](./backend/README.md)
 | PATCH | `/events/:id` | Gerekli (sahibi) | 200 · güncel kayıt | 400, 401, 403, 404 |
 | DELETE | `/events/:id` | Gerekli (sahibi) | 204 · gövde yok | 401, 403, 404 |
 
-Sprint 8'den itibaren etkinlikler MongoDB'de tutulur; kimlikler MongoDB `_id`'sidir. Tarih her yerde `"GG-AA-YYYY"` (`"15-10-2026"`) biçimindedir. Sprint 10'dan itibaren token `Authorization: Bearer <token>` başlığıyla gönderilir. Bağlantı adresi ve `JWT_SECRET` yalnızca `backend/.env` dosyasındadır.
+Sprint 8'den itibaren etkinlikler MongoDB'de tutulur; kimlikler MongoDB `_id`'sidir. Tarih her yerde `"GG-AA-YYYY"` (`"15-10-2026"`) biçimindedir. Sprint 10'dan itibaren token `Authorization: Bearer <token>` başlığıyla gönderilir. Bağlantı adresi ve `JWT_SECRET` yalnızca `backend/.env` dosyasındadır. Sprint 11'den itibaren backend yalnızca `CORS_ORIGIN` adresinden (frontend) gelen tarayıcı isteklerine izin verir.
 
 ---
 
@@ -239,3 +252,32 @@ Sprint 8'den itibaren etkinlikler MongoDB'de tutulur; kimlikler MongoDB `_id`'si
   - `PATCH` ve `DELETE` önce etkinliği bulur (yoksa 404), sahibi token'daki kullanıcı değilse 403 döner; sahibi güncellerse 200, silerse 204.
   - `npm run seed` kullanıcıları da temizler, rastgele parolası hash'lenmiş bir seed kullanıcısı oluşturur ve mevcut 6 etkinliği (içerikleri değişmeden) onun adına ekler.
   - Postman collection 41 istek / 101 teste güncellendi; giriş istekleri token'ı collection değişkenine yazar, korumalı istekler Bearer Token ile kullanır. Newman sonucu: 41 istek, 101 test, 0 hata (`backend/requests/run-results.json`). Temiz klonda `npm install → npm run seed → npm run dev` denendi. Frontend değişmedi.
+
+- **Sprint 11 (Frontend ile backend'i bağlama)**
+  - Sahte veri gitti: `src/data` silindi; liste, detay, ekleme, düzenleme, silme, kayıt ve giriş arayüzden kendi API'mizle yapılır. Bütün istekler Axios ile, `fetch` yok.
+  - `frontend/.env` → `VITE_API_BASE_URL`; adres yalnızca buradan okunur (`import.meta.env`), kodda sabit adres ya da yedek adres yok. `.env` repoda değil, `.env.example` var.
+  - `api/client.ts`: `axios.create` ile tek istemci; request interceptor `localStorage`'daki token'ı `Authorization: Bearer …` olarak ekler. `getErrorMessage` hatayı tek cümleye çevirir (yanıt yok → "Sunucuya ulaşılamadı.", 401, 403, 404, diğerleri backend'in `error.message`'ı).
+  - Tipler API'ye uyduruldu: `id` yerine `_id`, yeni `owner` alanı, `User` tipi. Tarih API'de `GG-AA-YYYY`, tarih kutusunda `YYYY-AA-GG`; `apiDateToInput` / `inputDateToApi` dönüştürür.
+  - `EventsContext` listeyi açılışta `useEffect` + `[]` ile ister; `loading` ve `error` state'leri var. Sayfalarda sırayla "Yükleniyor…", hata mesajı (`role="alert"`), "Henüz etkinlik yok." ya da kartlar görünür. Detay sayfası etkinliği id ile kendisi ister; olmayan etkinlikte "bulunamadı" mesajı çıkar.
+  - Ana sayfa yaklaşanları `/events/upcoming`'ten alır. Arama ve kategori `/events?search=…&category=…` parametresi olarak gider (yazma 300 ms durunca); süzmeyi backend yapar.
+  - `AuthContext`: `login` token'ı `localStorage`'a, kullanıcıyı state'e yazar; `logout` ikisini de siler. Sayfa yenilenince token varsa `/auth/me` ile kullanıcı geri yüklenir, 401 dönerse token silinir.
+  - Kayıt ve giriş formları API'ye gider: yanlış şifrede "E-posta ya da şifre hatalı.", kayıtlı e-postada "Bu e-posta zaten kayıtlı."; istek sürerken düğme kilitli. Kayıttan sonra aynı bilgilerle giriş yapılıp yönetim sayfasına geçilir.
+  - Menü oturuma göre değişir: girişte Yönetim, kullanıcının adı ve Çıkış; değilse Giriş ve Kayıt. `ProtectedRoute` yönetim, ekleme ve düzenleme sayfalarını korur, token kontrolü bitmeden karar vermez.
+  - Ekleme, düzenleme ve silme önce API'ye gider, sonra backend'in yanıtıyla state güncellenir; liste sayfa yenilenmeden değişir. Kaydet düğmesi istek sürerken kilitlidir (çift tıklama tek kayıt). Düzenle, Sil ve "Bu etkinliği güncelle" yalnızca etkinliğin sahibine görünür; düzenleme adresi elle açılırsa sahibi değilse form yerine mesaj çıkar, 403'te "Bu etkinlik size ait değil."
+  - Backend'de tek değişiklik: `cors({ origin: process.env.CORS_ORIGIN })`; `.env.example`'a `CORS_ORIGIN` eklendi, tanımlı değilse sunucu açılmaz.
+  - Push öncesi kontrol listesi (tarayıcıda iki test kullanıcısıyla denendi):
+    - [x] Etkinlik listesi ve detayı API'den geliyor; `src/data` klasörü silindi.
+    - [x] Veri beklenirken "Yükleniyor…", liste boşken "Henüz etkinlik yok." yazıyor.
+    - [x] Backend kapalıyken sayfada "Sunucuya ulaşılamadı." mesajı görünüyor.
+    - [x] Kayıt ve giriş formları çalışıyor; aynı e-posta ve yanlış şifrede mesaj çıkıyor.
+    - [x] Giriş yapınca ad menüde görünüyor; sayfayı yenileyince kaybolmuyor.
+    - [x] Çıkış düğmesi adı kaldırıyor ve token'ı siliyor.
+    - [x] Giriş yapmadan ekleme sayfası açılınca giriş sayfası geliyor.
+    - [x] Eklenen etkinlik sayfayı yenilemeden listede görünüyor.
+    - [x] Kaydet düğmesine iki kez basınca tek etkinlik oluşuyor.
+    - [x] Kendi etkinliğimi düzenleyip silebiliyorum; liste hemen güncelleniyor.
+    - [x] Başka kullanıcıyla girince onun etkinliklerinde Düzenle ve Sil düğmesi yok.
+    - [x] Kodda `fetch` ve sabit API adresi yok; `.env` dosyaları repoda değil.
+    - [x] Backend yalnızca `CORS_ORIGIN` adresine izin veriyor.
+    - [x] Ana sayfadaki yaklaşan etkinlikler `/events/upcoming`'ten geliyor.
+    - [x] Arama yapınca ve kategori seçince Network sekmesinde parametreli bir `/events` isteği görünüyor.

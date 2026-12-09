@@ -3,24 +3,24 @@
 Kampüs etkinliklerini JSON olarak veren Node.js + Express REST API'si. Veriler MongoDB'de (Mongoose ile) tutulur. Frontend (`../frontend`) ile aynı repoda ayrı bir uygulamadır.
 
 - **Öğrenci:** Mehmet Kutlu — 2416501002
-- **Sprint:** 10 (Kayıt, giriş ve JWT)
+- **Sprint:** 11 (Frontend ile backend'i bağlama)
 - **Adres:** http://localhost:3000
 
-Sprint 7'de etkinlikler bellekteki bir dizideydi; Sprint 8'de MongoDB'ye taşındı; Sprint 9'da CRUD tamamlandı (`PATCH`, `DELETE`, `?search`, `?category`, `/events/upcoming`, tarih `"GG-AA-YYYY"`). Sprint 10'da kimlik ve yetki geldi: kullanıcı `POST /auth/register` ile kaydolur (parola bcrypt hash'i olarak saklanır), `POST /auth/login` ile JWT alır, `GET /auth/me` ile kim olduğunu sorar. Etkinlik `POST`, `PATCH`, `DELETE` artık token ister; her etkinliğin bir `owner`'ı vardır ve etkinliği yalnızca sahibi değiştirip silebilir. `GET` istekleri Sprint 9'daki gibi token'sız çalışır.
+Sprint 7'de etkinlikler bellekteki bir dizideydi; Sprint 8'de MongoDB'ye taşındı; Sprint 9'da CRUD tamamlandı (`PATCH`, `DELETE`, `?search`, `?category`, `/events/upcoming`, tarih `"GG-AA-YYYY"`). Sprint 10'da kimlik ve yetki geldi: kullanıcı `POST /auth/register` ile kaydolur (parola bcrypt hash'i olarak saklanır), `POST /auth/login` ile JWT alır, `GET /auth/me` ile kim olduğunu sorar. Etkinlik `POST`, `PATCH`, `DELETE` artık token ister; her etkinliğin bir `owner`'ı vardır ve etkinliği yalnızca sahibi değiştirip silebilir. `GET` istekleri Sprint 9'daki gibi token'sız çalışır. Sprint 11'de frontend bu API'ye bağlandı; backend'deki tek değişiklik CORS'un yalnızca frontend adresine (`CORS_ORIGIN`) daraltılmasıdır.
 
 ## Çalıştırma
 
 ```bash
 cd backend
 npm install
-cp .env.example .env     # sonra MONGODB_URI ve JWT_SECRET'ı kendi değerlerinle değiştir
+cp .env.example .env     # sonra MONGODB_URI ve JWT_SECRET'ı kendi değerlerinle değiştir, CORS_ORIGIN frontend adresi
 npm run seed             # 1 seed kullanıcısı + 6 örnek etkinlik
 npm run dev
 ```
 
 | Komut | Açıklama |
 |---|---|
-| `npm run dev` | `JWT_SECRET`/`JWT_EXPIRES_IN` kontrolü, MongoDB bağlantısı, sonra sunucu `node --watch` ile başlar |
+| `npm run dev` | `JWT_SECRET`/`JWT_EXPIRES_IN`/`CORS_ORIGIN` kontrolü, MongoDB bağlantısı, sonra sunucu `node --watch` ile başlar |
 | `npm start` | Aynısı, izleme olmadan |
 | `npm run seed` | `events` ve `users` collection'larını siler; hash'li parolalı 1 seed kullanıcısı ve ona ait 6 etkinlik ekler (kaç kez çalışırsa çalışsın 1 kullanıcı, 6 etkinlik) |
 
@@ -41,6 +41,7 @@ Temiz bir klonda `npm install → npm run seed → npm run dev` sırası hatası
 | `MONGODB_URI` | `mongodb://127.0.0.1:27017/kampus` | MongoDB bağlantı adresi; sonunda veritabanı adı `/kampus` olmalı |
 | `JWT_SECRET` | `buraya-uzun-rastgele-bir-deger-yazin` | Token'ları imzalayan gizli anahtar; uzun ve rastgele olmalı |
 | `JWT_EXPIRES_IN` | `1h` | Token'ın geçerlilik süresi (`1h` = 1 saat); süresi dolan token 401 alır |
+| `CORS_ORIGIN` | `http://localhost:5173` | İzin verilen tek tarayıcı adresi (frontend). Harfi harfine eşleşmeli: sonunda `/` yok, port doğru; `localhost` ile `127.0.0.1` farklıdır |
 
 Rastgele bir secret üretmek için (çıktı yalnızca `.env`'e yazılır):
 
@@ -50,13 +51,28 @@ node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
 
 `.env` GitHub'a gönderilmez (`.gitignore`) ve git geçmişinde hiç yer almamıştır (`git log --all -- .env` boş döner). `.env.example` içindeki değerler gerçek değil, yer tutucudur. Atlas adresi (`mongodb+srv://kullanici:<sifre>@...`) ve gerçek `JWT_SECRET` **yalnızca** `.env` dosyasında durur; kodda, README'de veya Postman collection'ında yer almaz.
 
-Kodda "secret yoksa şunu kullan" diye yedek değer **yoktur**; secret her yerde `process.env.JWT_SECRET` ile okunur. `server.js` açılırken iki ayardan biri eksikse sunucu hiç açılmaz:
+Kodda "secret yoksa şunu kullan" diye yedek değer **yoktur**; secret her yerde `process.env.JWT_SECRET` ile okunur. `server.js` açılırken `JWT_SECRET`, `JWT_EXPIRES_IN` ya da `CORS_ORIGIN` eksikse sunucu hiç açılmaz (`CORS_ORIGIN` boş kalsaydı `cors()` her adrese izin verirdi):
 
 ```text
 Sunucu başlatılamadı: JWT_SECRET tanımlı değil (.env)
 ```
 
 `MONGODB_URI` tanımlı değilse de `Bağlanılamadı: MONGODB_URI tanımlı değil` yazıp kapanır.
+
+## CORS (Sprint 11)
+
+Frontend (`localhost:5173`) ile backend (`localhost:3000`) iki ayrı adrestir; tarayıcı bir sitenin başka adresteki API'ye istek atmasını, backend izin vermedikçe engeller. Sprint 7'den beri ayarsız çağrılan `cors()` internetteki her siteye izin veriyordu. Artık yalnızca kendi frontend adresimize izin var:
+
+```js
+app.use(cors({ origin: process.env.CORS_ORIGIN }));
+```
+
+```text
+Origin: http://localhost:5173   -> Access-Control-Allow-Origin: http://localhost:5173  (izinli)
+Origin: http://baska-site.com   -> başlık eşleşmez, tarayıcı yanıtı engeller ("blocked by CORS policy")
+```
+
+Postman tarayıcı değildir, CORS'a takılmaz; "Postman'de çalışıyor, tarayıcıda çalışmıyor" çoğu zaman CORS'tur. Çözüm frontend'de değil, `CORS_ORIGIN` ayarındadır; değiştirince backend yeniden başlatılır.
 
 ## Kimlik ve Yetki (Sprint 10)
 
@@ -327,8 +343,8 @@ Güncellemede body kontrolleri sahiplikten **sonra** yapılır (başkası, boş 
 ```text
 backend/
 ├── src/
-│   ├── app.js                          Express uygulaması, middleware, /auth ve /events bağlama, hata yakalayıcı
-│   ├── server.js                       .env'i okur, JWT ayarı yoksa durur, önce veritabanına bağlanır, sonra portu dinler
+│   ├── app.js                          Express uygulaması, CORS (yalnızca CORS_ORIGIN), /auth ve /events bağlama, hata yakalayıcı
+│   ├── server.js                       .env'i okur, JWT/CORS ayarı yoksa durur, önce veritabanına bağlanır, sonra portu dinler
 │   ├── seed.js                         npm run seed: sil, seed kullanıcısını oluştur, 6 etkinliği ona ait ekle
 │   ├── config/database.js              connectDatabase(): MONGODB_URI ile bağlanır
 │   ├── middleware/auth.js              requireAuth: Bearer token'ı jwt.verify ile doğrular, req.user = { id }
@@ -414,6 +430,7 @@ Son çalıştırmanın sonucu `requests/run-results.json` içindedir: **41 istek
 | `owner` body'den geliyor | `{ ...alanlar, owner: req.user.id }`; owner en sonda, token'dan |
 | Sahibi bile 403 alıyor | `ObjectId` ile metin `===` ile karşılaştırılmış; `String(...)` ile aynı türe çevir |
 | `npm run dev` → `JWT_SECRET tanımlı değil` | `.env`'e `JWT_SECRET` ve `JWT_EXPIRES_IN` ekle |
+| Tarayıcı konsolunda `blocked by CORS policy` | `CORS_ORIGIN` frontend adresiyle harfi harfine aynı olmalı (sonunda `/` yok); backend'i yeniden başlat |
 | Seed → `owner: Path owner is required` | Seed etkinliklerine seed kullanıcısının `_id`'sini ver |
 | Seed ikinci kez → `E11000 duplicate key` | Seed başında `User.deleteMany({})` |
 | `/events/upcoming` → 404 Event not found | `/upcoming` route'unu `/:id`'den önce yaz |
@@ -440,3 +457,4 @@ Son çalıştırmanın sonucu `requests/run-results.json` içindedir: **41 istek
 - [x] Temiz klonda `npm install`, `npm run seed` ve `npm run dev` hatasız çalışıyor
 - [x] `/health` doğru öğrenci numarasını (`2416501002`) döndürüyor
 - [x] Newman: 41 istek, 101 test, 0 hata (`requests/run-results.json`)
+- [x] Backend yalnızca `CORS_ORIGIN` adresine izin veriyor (Sprint 11); `.env.example`'da `CORS_ORIGIN` var
