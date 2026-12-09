@@ -23,7 +23,7 @@ function EditEventPage() {
           date: apiDateToInput(event.date),
         }}
         submitText="Güncelle"
-        onSubmit={(data) => {
+        onSubmit={async (data) => {
           updateEvent(event._id, data);
           navigate("/admin");
         }}

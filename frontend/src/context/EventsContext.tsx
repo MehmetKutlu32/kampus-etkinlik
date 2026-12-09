@@ -1,20 +1,39 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { getErrorMessage } from "../api/client";
-import { getEvents } from "../api/event-service";
-import type { CampusEvent, Category, EventFormData } from "../types/campus-event";
+import { createEvent, getEvents } from "../api/event-service";
+import type {
+  CampusEvent,
+  Category,
+  EventFormData,
+  EventPayload,
+} from "../types/campus-event";
 import { inputDateToApi } from "../utils/format-date";
 
 interface EventsContextValue {
   events: CampusEvent[];
   loading: boolean; // ilk liste bekleniyor mu?
   error: string; // boşsa hata yok
-  addEvent: (data: EventFormData) => void;
+  addEvent: (data: EventFormData) => Promise<void>;
   updateEvent: (id: string, data: EventFormData) => void;
   deleteEvent: (id: string) => void;
 }
 
 const EventsContext = createContext<EventsContextValue | null>(null);
+
+// Form verisini API'nin beklediği gövdeye çevirir: kontenjan sayı,
+// tarih GG-AA-YYYY. owner yok: sahibi backend token'dan belirler.
+function toPayload(data: EventFormData): EventPayload {
+  return {
+    title: data.title.trim(),
+    category: data.category as Category,
+    capacity: Number(data.capacity),
+    date: inputDateToApi(data.date),
+    time: data.time,
+    location: data.location.trim(),
+    description: data.description.trim(),
+  };
+}
 
 // toEvent: form verisini CampusEvent'e çevirir
 function toEvent(_id: string, data: EventFormData): CampusEvent {
@@ -57,8 +76,12 @@ export function EventsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Diziyi değiştirme (push/splice yok), yenisini kur
-  function addEvent(data: EventFormData) {
-    setEvents([...events, toEvent(`event-${Date.now()}`, data)]);
+  // Önce API, sonra state. Listeye form verisi değil backend'in yanıtı
+  // eklenir: _id ve owner yalnızca yanıtta vardır. Hata (401, 400...)
+  // fırlatılır, formu gönderen sayfa yakalar.
+  async function addEvent(data: EventFormData) {
+    const created = await createEvent(toPayload(data));
+    setEvents((prev) => [...prev, created]);
   }
 
   function updateEvent(id: string, data: EventFormData) {

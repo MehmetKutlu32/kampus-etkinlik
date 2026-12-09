@@ -1,20 +1,27 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import type { Category, EventFormData, EventFormErrors } from "../../types/campus-event";
+import { getErrorMessage } from "../../api/client";
 import { validateEvent } from "../../utils/validate-event";
 
 interface EventFormProps {
   initialData: EventFormData;
   submitText: string;
-  onSubmit: (data: EventFormData) => void;
+  onSubmit: (data: EventFormData) => Promise<void>;
 }
 
 const formCategories: Category[] = ["Seminer", "Atölye", "Söyleşi", "Yarışma"];
 
-// Form kaydetmeyi bilmez: doğrular, hata yoksa veriyi sayfaya verir.
+// Form kaydetmeyi bilmez: doğrular, hata yoksa veriyi sayfaya verir ve
+// isteğin bitmesini bekler. Hata gelirse mesajı üstte gösterir, yazılanlar kalır.
 function EventForm({ initialData, submitText, onSubmit }: EventFormProps) {
   const [data, setData] = useState<EventFormData>(initialData);
   const [errors, setErrors] = useState<EventFormErrors>({});
+  const [serverError, setServerError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  // State bir sonraki render'da güncellenir; ref anında: çok hızlı iki tıklama
+  // da tek istek olur.
+  const busy = useRef(false);
 
   // Tek handleChange bütün alanlara yeter: name'e bakar.
   function handleChange(
@@ -23,21 +30,39 @@ function EventForm({ initialData, submitText, onSubmit }: EventFormProps) {
     setData({ ...data, [e.target.name]: e.target.value });
   }
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy.current) return; // istek sürüyor: ikinci etkinlik oluşmaz
     const found = validateEvent(data);
     setErrors(found);
-    if (Object.keys(found).length === 0) onSubmit(data);
+    if (Object.keys(found).length > 0) return;
+
+    busy.current = true;
+    setSubmitting(true);
+    setServerError("");
+    try {
+      await onSubmit(data); // başarılıysa sayfa başka adrese geçer
+    } catch (err) {
+      setServerError(getErrorMessage(err));
+      busy.current = false; // hata: düğme yeniden açılır
+      setSubmitting(false);
+    }
   }
 
   // Temizle: formu başlangıç değerine döndürür.
   function handleReset() {
     setData(initialData);
     setErrors({});
+    setServerError("");
   }
 
   return (
     <form noValidate onSubmit={handleSubmit} onReset={handleReset}>
+      {serverError && (
+        <p className="form-mesaj-kutusu hata" role="alert">
+          {serverError}
+        </p>
+      )}
       <div className="form-grup">
         <label htmlFor="title">Etkinlik Adı</label>
         <input
@@ -142,10 +167,12 @@ function EventForm({ initialData, submitText, onSubmit }: EventFormProps) {
       </div>
 
       <div className="form-butonlar">
-        <button type="submit" className="buton-kaydet">
-          {submitText}
+        <button type="submit" className="buton-kaydet" disabled={submitting}>
+          {submitting ? "Gönderiliyor…" : submitText}
         </button>
-        <button type="reset">Temizle</button>
+        <button type="reset" disabled={submitting}>
+          Temizle
+        </button>
       </div>
     </form>
   );
