@@ -1,29 +1,50 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { getErrorMessage, getErrorStatus } from "../api/client";
+import { useAuth } from "../context/AuthContext";
 
-// Bu sprintte sadece sayfa: bilgiler hiçbir yere gönderilmez.
+// Alan kontrolleri vizedeki gibi; geçerse bilgiler API'ye gider.
 function LoginPage() {
+  const { login } = useAuth();
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
-  const [sent, setSent] = useState(false);
+  const [serverError, setServerError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submitting) return; // istek sürerken ikinci gönderim yok
+    // 1. vizedeki alan kontrolleri
     const found: { email?: string; password?: string } = {};
     if (!email.includes("@")) found.email = "Geçerli bir e-posta girin.";
     if (password.length < 6) found.password = "Şifre en az 6 karakter olmalı.";
     setErrors(found);
-    setSent(Object.keys(found).length === 0);
+    if (Object.keys(found).length > 0) return;
+
+    // 2. geçtiyse login (await); 3. başarılıysa yönetim sayfası
+    setServerError("");
+    setSubmitting(true);
+    try {
+      await login(email, password);
+      navigate("/admin");
+    } catch (err) {
+      // 4. hata: form temizlenmez, mesaj formun üstünde; hangisinin yanlış olduğu söylenmez
+      setServerError(
+        getErrorStatus(err) === 401 ? "E-posta ya da şifre hatalı." : getErrorMessage(err),
+      );
+      setSubmitting(false); // düğme yeniden açılır
+    }
   }
 
   return (
     <div className="form-kart">
       <h2>Giriş Yap</h2>
-      {sent && (
-        <p className="form-mesaj-kutusu basari">
-          Bilgiler geçerli. Gerçek giriş Sprint 10'da.
+      {serverError && (
+        <p className="form-mesaj-kutusu hata" role="alert">
+          {serverError}
         </p>
       )}
       <form noValidate onSubmit={handleSubmit}>
@@ -52,7 +73,9 @@ function LoginPage() {
         </div>
 
         <div className="form-butonlar">
-          <button type="submit">Giriş yap</button>
+          <button type="submit" disabled={submitting}>
+            {submitting ? "Giriş yapılıyor…" : "Giriş yap"}
+          </button>
         </div>
       </form>
       <p className="form-linkler">
