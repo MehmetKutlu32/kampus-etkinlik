@@ -1,9 +1,10 @@
 import { Link } from "react-router-dom";
+import { ErrorMessage, Loading } from "../components/common/Status";
 import { useEvents } from "../context/EventsContext";
 import { formatDate } from "../utils/format-date";
 
 function AdminPage() {
-  const { events, deleteEvent } = useEvents();
+  const { events, loading, error, deleteEvent } = useEvents();
 
   function handleDelete(id: string, title: string) {
     if (window.confirm(`"${title}" silinsin mi?`)) deleteEvent(id);
@@ -18,7 +19,11 @@ function AdminPage() {
         </Link>
       </p>
 
-      {events.length === 0 ? (
+      {loading ? (
+        <Loading />
+      ) : error ? (
+        <ErrorMessage message={error} />
+      ) : events.length === 0 ? (
         <p className="sonuc">Henüz etkinlik yok.</p>
       ) : (
         <table className="tablo">

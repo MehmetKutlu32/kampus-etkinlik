@@ -1,11 +1,14 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { events as initialEvents } from "../data/events";
+import { getErrorMessage } from "../api/client";
+import { getEvents } from "../api/event-service";
 import type { CampusEvent, Category, EventFormData } from "../types/campus-event";
 import { inputDateToApi } from "../utils/format-date";
 
 interface EventsContextValue {
   events: CampusEvent[];
+  loading: boolean; // ilk liste bekleniyor mu?
+  error: string; // boşsa hata yok
   addEvent: (data: EventFormData) => void;
   updateEvent: (id: string, data: EventFormData) => void;
   deleteEvent: (id: string) => void;
@@ -29,7 +32,29 @@ function toEvent(_id: string, data: EventFormData): CampusEvent {
 }
 
 export function EventsProvider({ children }: { children: ReactNode }) {
-  const [events, setEvents] = useState<CampusEvent[]>(initialEvents);
+  // Başlangıç değeri sahte liste değil, boş dizi: veri API'den gelir.
+  const [events, setEvents] = useState<CampusEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // Bileşen ilk açıldığında listeyi bir kez iste. Bağımlılık dizisi []:
+  // unutulursa her render'da yeni istek atılır, sonsuz döngü olur.
+  useEffect(() => {
+    let ignore = false; // StrictMode'da ikinci çalışma ya da kapanan bileşen için
+    getEvents()
+      .then((list) => {
+        if (!ignore) setEvents(list);
+      })
+      .catch((err: unknown) => {
+        if (!ignore) setError(getErrorMessage(err));
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   // Diziyi değiştirme (push/splice yok), yenisini kur
   function addEvent(data: EventFormData) {
@@ -45,7 +70,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <EventsContext.Provider value={{ events, addEvent, updateEvent, deleteEvent }}>
+    <EventsContext.Provider value={{ events, loading, error, addEvent, updateEvent, deleteEvent }}>
       {children}
     </EventsContext.Provider>
   );
