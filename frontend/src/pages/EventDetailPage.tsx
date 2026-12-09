@@ -1,15 +1,53 @@
-import { useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { getErrorMessage } from "../api/client";
+import { getEventById } from "../api/event-service";
+import { ErrorMessage, Loading } from "../components/common/Status";
 import EventDetail from "../components/events/EventDetail";
-import { useEvents } from "../context/EventsContext";
-import { findEventById } from "../utils/filter-events";
-import NotFoundPage from "./NotFoundPage";
+import type { CampusEvent } from "../types/campus-event";
 
-// Page bulur, component çizer.
+// Detay listeden bulunmaz: adres doğrudan açılabilir, o an liste henüz
+// yüklenmemiş olabilir. Sayfa kendi verisini id ile kendisi ister.
 function EventDetailPage() {
-  const { id } = useParams(); // 1. adres
-  const { events } = useEvents(); // 2. veri
-  const event = findEventById(events, id ?? "");
-  if (!event) return <NotFoundPage />; // 3. yoksa
+  const { id = "" } = useParams(); // 1. adres
+  const [event, setEvent] = useState<CampusEvent | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // 2. veri: id değişince (başka etkinliğe geçilince) yeniden istenir
+  useEffect(() => {
+    let ignore = false;
+    getEventById(id)
+      .then((data) => {
+        if (ignore) return;
+        setEvent(data);
+        setError("");
+      })
+      .catch((err: unknown) => {
+        // Etkinlik yoksa backend 404 döner -> "Kayıt bulunamadı."
+        if (!ignore) setError(getErrorMessage(err));
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [id]);
+
+  // 3. üç durum
+  if (loading) return <Loading />;
+  if (error || !event) {
+    return (
+      <>
+        <h2>Etkinlik</h2>
+        <ErrorMessage message={error} />
+        <Link to="/events" className="listeye-don-link">
+          &larr; Listeye dön
+        </Link>
+      </>
+    );
+  }
 
   return (
     <>
