@@ -18,8 +18,22 @@ client.interceptors.request.use((config) => {
   return config;
 });
 
+// API adresi yanlışsa (ör. .env'de yok) istek sitenin kendi index.html'ine
+// gider ve 200 ile HTML döner. Bu yanıt liste sanılırsa sayfa çöker, beyaz
+// kalır. JSON olmayan yanıt hata sayılır; sayfa hata mesajını gösterir.
+export class UnexpectedResponseError extends Error {}
+
+client.interceptors.response.use((response) => {
+  const contentType = String(response.headers["content-type"] ?? "");
+  if (response.status !== 204 && !contentType.includes("application/json")) {
+    return Promise.reject(new UnexpectedResponseError("API yerine başka bir yanıt geldi"));
+  }
+  return response;
+});
+
 // Yakalanan hatayı kullanıcıya gösterilecek tek bir cümleye çevirir.
 export function getErrorMessage(error: unknown): string {
+  if (error instanceof UnexpectedResponseError) return "Sunucuya ulaşılamadı.";
   if (!axios.isAxiosError(error)) return "Beklenmeyen bir hata oluştu.";
   // response yoksa sunucuya hiç ulaşılamamıştır (kapalı, CORS, ağ yok)
   if (!error.response) return "Sunucuya ulaşılamadı.";
