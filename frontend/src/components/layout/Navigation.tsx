@@ -1,3 +1,4 @@
+import { startTransition } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 
@@ -8,9 +9,15 @@ function Navigation() {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
 
+  // Router adres değişimini geçiş (transition) olarak yapar; logout normal
+  // öncelikle çalışırsa React önce eski adreste (ör. /admin) user=null ile
+  // çizer ve korumalı sayfa /login'e atar. İkisi aynı geçişte olunca tek
+  // çizimde ana sayfaya gelinir.
   function handleLogout() {
-    logout(); // token silinir, user null olur
-    navigate("/");
+    startTransition(() => {
+      navigate("/");
+      logout(); // token silinir, user null olur
+    });
   }
 
   return (
