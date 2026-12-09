@@ -107,6 +107,34 @@ nav a[aria-current="page"] {
   background-color: rgba(255, 255, 255, 0.28);
 }
 
+/* Giriş yapan kullanıcının adı ve Çıkış düğmesi */
+.nav-kullanici {
+  color: #ffffff;
+  font-weight: 700;
+  padding: var(--bosluk-s) var(--bosluk-m);
+  border-left: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.nav-cikis {
+  background-color: transparent;
+  color: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.6);
+  border-radius: var(--kose);
+  padding: var(--bosluk-xs) var(--bosluk-m);
+  min-height: 44px;
+  font-family: var(--font);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.nav-cikis:hover,
+.nav-cikis:focus-visible {
+  background-color: rgba(255, 255, 255, 0.2);
+  outline: none;
+}
+
 /* Ana İçerik Alanı */
 main {
   flex: 1;
