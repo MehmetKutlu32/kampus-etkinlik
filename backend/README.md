@@ -6,7 +6,7 @@ Kampüs etkinliklerini JSON olarak veren Node.js + Express REST API'si. Veriler 
 - **Sprint:** 11 (Frontend ile backend'i bağlama)
 - **Adres:** http://localhost:3000
 
-Sprint 7'de etkinlikler bellekteki bir dizideydi; Sprint 8'de MongoDB'ye taşındı; Sprint 9'da CRUD tamamlandı (`PATCH`, `DELETE`, `?search`, `?category`, `/events/upcoming`, tarih `"GG-AA-YYYY"`). Sprint 10'da kimlik ve yetki geldi: kullanıcı `POST /auth/register` ile kaydolur (parola bcrypt hash'i olarak saklanır), `POST /auth/login` ile JWT alır, `GET /auth/me` ile kim olduğunu sorar. Etkinlik `POST`, `PATCH`, `DELETE` artık token ister; her etkinliğin bir `owner`'ı vardır ve etkinliği yalnızca sahibi değiştirip silebilir. `GET` istekleri Sprint 9'daki gibi token'sız çalışır. Sprint 11'de frontend bu API'ye bağlandı; backend'deki tek değişiklik CORS'un yalnızca frontend adresine (`CORS_ORIGIN`) daraltılmasıdır.
+Sprint 7'de etkinlikler bellekteki bir dizideydi; Sprint 8'de MongoDB'ye taşındı; Sprint 9'da CRUD tamamlandı (`PATCH`, `DELETE`, `?search`, `?category`, `/events/upcoming`, tarih `"GG-AA-YYYY"`). Sprint 10'da kimlik ve yetki geldi: kullanıcı `POST /auth/register` ile kaydolur (parola bcrypt hash'i olarak saklanır), `POST /auth/login` ile JWT alır, `GET /auth/me` ile kim olduğunu sorar. Etkinlik `POST`, `PATCH`, `DELETE` artık token ister; her etkinliğin bir `owner`'ı vardır ve etkinliği yalnızca sahibi değiştirip silebilir. `GET` istekleri Sprint 9'daki gibi token'sız çalışır. Sprint 11'de frontend bu API'ye bağlandı (Axios ile); backend'de CORS yalnızca frontend adresine (`CORS_ORIGIN`) izin verecek şekilde daraltıldı ve `server.js` bu ayar yoksa sunucuyu açmayacak şekilde güncellendi. Endpoint'ler, status code'lar ve yanıt biçimleri değişmedi.
 
 ## Çalıştırma
 
@@ -31,7 +31,7 @@ MongoDB bağlandı (Atlas): ac-...mongodb.net/kampus
 API: http://localhost:3000
 ```
 
-Temiz bir klonda `npm install → npm run seed → npm run dev` sırası hatasız çalışır (yalnızca `.env` dosyasının oluşturulması gerekir).
+Temiz bir klonda `npm install → npm run seed → npm run dev` sırası hatasız çalışır (yalnızca `.env` dosyasının oluşturulması gerekir). Sprint 11'de repo boş bir klasöre yeniden klonlanıp frontend ile birlikte denendi.
 
 ## Ortam Değişkenleri
 
@@ -55,6 +55,7 @@ Kodda "secret yoksa şunu kullan" diye yedek değer **yoktur**; secret her yerde
 
 ```text
 Sunucu başlatılamadı: JWT_SECRET tanımlı değil (.env)
+Sunucu başlatılamadı: CORS_ORIGIN tanımlı değil (.env)
 ```
 
 `MONGODB_URI` tanımlı değilse de `Bağlanılamadı: MONGODB_URI tanımlı değil` yazıp kapanır.
@@ -73,6 +74,26 @@ Origin: http://baska-site.com   -> başlık eşleşmez, tarayıcı yanıtı enge
 ```
 
 Postman tarayıcı değildir, CORS'a takılmaz; "Postman'de çalışıyor, tarayıcıda çalışmıyor" çoğu zaman CORS'tur. Çözüm frontend'de değil, `CORS_ORIGIN` ayarındadır; değiştirince backend yeniden başlatılır.
+
+## Frontend Bağlantısı (Sprint 11)
+
+Frontend (`../frontend`) bu API'yi Axios ile kullanır; adresi `frontend/.env`'deki `VITE_API_BASE_URL`'den (`http://localhost:3000`) okur. İki sunucu ayrı terminallerde birlikte çalışır.
+
+| Frontend | Kullandığı endpoint |
+|---|---|
+| Ana sayfa (yaklaşanlar) | `GET /events/upcoming` |
+| Etkinlikler (arama, kategori) | `GET /events`, `GET /events?search=…&category=…` (süzmeyi backend yapar) |
+| Detay sayfası | `GET /events/:id` (404 → "Kayıt bulunamadı.") |
+| Kayıt formu | `POST /auth/register`, ardından `POST /auth/login` (409 → "Bu e-posta zaten kayıtlı.") |
+| Giriş formu | `POST /auth/login` (401 → "E-posta ya da şifre hatalı.") |
+| Sayfa yenilenince oturum | `GET /auth/me` (401 → token silinir) |
+| Etkinlik ekleme | `POST /events` (`owner` gönderilmez, backend token'dan belirler) |
+| Düzenleme / silme | `PATCH /events/:id`, `DELETE /events/:id` (403 → "Bu etkinlik size ait değil.") |
+
+- Login'den gelen `token` tarayıcıda `localStorage`'da durur; `frontend/src/api/client.ts`'teki request interceptor her isteğe `Authorization: Bearer <token>` ekler.
+- Tarih API'ye `"GG-AA-YYYY"`, kontenjan sayı olarak gider; frontend tarih kutusunun `YYYY-AA-GG` değerini çevirir.
+- Düzenle/Sil düğmelerini yalnızca sahibine göstermek arayüz kolaylığıdır; asıl kontrol yine burada, `PATCH`/`DELETE`'teki sahiplik kontrolündedir (403).
+- Backend'e ulaşılamazsa (kapalı, CORS hatası) frontend boş sayfa yerine "Sunucuya ulaşılamadı." gösterir.
 
 ## Kimlik ve Yetki (Sprint 10)
 
@@ -398,7 +419,7 @@ Token her seferinde elle kopyalanmaz: **11** ve **12** (giriş) isteklerinin Tes
 
 **19**'daki token bilerek herkesin bildiği sahte bir anahtarla (`baska-bir-secret-bu-gercek-degil`) imzalanmıştır; gerçek `JWT_SECRET` ile ilgisi yoktur, sunucu onu reddetmelidir. Süresi dolmuş token gerçek secret'la imzalanmayı gerektirdiği için collection'a konmadı; ayrıca `exp`'i geçmişte olan bir token'la `/auth/me` denenip **401** alındı (aynı denemede `"alg": "none"` token da 401).
 
-Son çalıştırmanın sonucu `requests/run-results.json` içindedir: **41 istek, 101 test, 101 geçti, 0 hata.**
+Son çalıştırmanın sonucu `requests/run-results.json` içindedir: **41 istek, 101 test, 101 geçti, 0 hata.** Sprint 11'deki CORS değişikliğinden sonra `newman run requests/kampus-api.json` yeniden çalıştırıldı, sonuç aynı: 41 istek, 101 test, 0 hata. Newman de tarayıcı olmadığı için CORS'tan etkilenmez.
 
 ```text
 │                requests │                 41 │                  0 │
@@ -416,6 +437,15 @@ Son çalıştırmanın sonucu `requests/run-results.json` içindedir: **41 istek
 5. Token'ın son harfi değiştirilip `/auth/me` → **401**
 6. Veritabanında parolalar `$2b$10$…` biçiminde 60 karakterlik bcrypt hash'i; düz `password` alanı ya da düz parola yok
 
+### Tarayıcıdan denenen senaryo (Sprint 11)
+
+1. Backend ve frontend birlikte açıldı; liste, detay ve yaklaşanlar API'den geldi
+2. Arayüzden A kaydedildi, aynı e-postayla tekrar kayıt → "Bu e-posta zaten kayıtlı." (409), yanlış şifre → "E-posta ya da şifre hatalı." (401)
+3. A etkinlik ekledi (Kaydet'e iki kez basıldı → veritabanında tek kayıt, `owner` = A), düzenledi (200), sildi (204); liste sayfa yenilenmeden güncellendi
+4. B ile girildi: A'nın etkinliğinde Düzenle/Sil yok; düzenleme adresi elle açılınca "Bu etkinlik size ait değil."; B'nin token'ıyla doğrudan `DELETE` → 403
+5. Tarayıcı Network sekmesinde yanıtlarda `Access-Control-Allow-Origin: http://localhost:5173`; başka bir `Origin` ile gelen isteğe aynı başlık döner, tarayıcı engeller
+6. `CORS_ORIGIN` boşken `npm run dev` → `Sunucu başlatılamadı: CORS_ORIGIN tanımlı değil (.env)`
+
 ## Sık Karşılaşılan Hatalar
 
 | Ne oluyor | Çözüm |
@@ -429,7 +459,7 @@ Son çalıştırmanın sonucu `requests/run-results.json` içindedir: **41 istek
 | Bearer'sız token kabul ediliyor | Başlık `"Bearer "` ile başlamıyorsa 401 |
 | `owner` body'den geliyor | `{ ...alanlar, owner: req.user.id }`; owner en sonda, token'dan |
 | Sahibi bile 403 alıyor | `ObjectId` ile metin `===` ile karşılaştırılmış; `String(...)` ile aynı türe çevir |
-| `npm run dev` → `JWT_SECRET tanımlı değil` | `.env`'e `JWT_SECRET` ve `JWT_EXPIRES_IN` ekle |
+| `npm run dev` → `JWT_SECRET tanımlı değil` / `CORS_ORIGIN tanımlı değil` | `.env`'e `JWT_SECRET`, `JWT_EXPIRES_IN` ve `CORS_ORIGIN` ekle (`.env.example`'a bak) |
 | Tarayıcı konsolunda `blocked by CORS policy` | `CORS_ORIGIN` frontend adresiyle harfi harfine aynı olmalı (sonunda `/` yok); backend'i yeniden başlat |
 | Seed → `owner: Path owner is required` | Seed etkinliklerine seed kullanıcısının `_id`'sini ver |
 | Seed ikinci kez → `E11000 duplicate key` | Seed başında `User.deleteMany({})` |
@@ -453,8 +483,8 @@ Son çalıştırmanın sonucu `requests/run-results.json` içindedir: **41 istek
 - [x] Etkinliğin `owner`'ı token'dan geliyor; body'ye yazılan `owner` dikkate alınmıyor, PATCH ile değişmiyor
 - [x] Başkasının etkinliğini değiştirmek veya silmek 403
 - [x] Kendi etkinliğimi güncelleyebiliyor (200) ve silebiliyorum (204)
-- [x] `.env` repoda ve git geçmişinde yok; kodda yedek secret yok; `.env.example`'da `JWT_SECRET` ve `JWT_EXPIRES_IN` var
+- [x] `.env` repoda ve git geçmişinde yok; kodda yedek secret yok; `.env.example`'da `JWT_SECRET`, `JWT_EXPIRES_IN` ve `CORS_ORIGIN` var
 - [x] Temiz klonda `npm install`, `npm run seed` ve `npm run dev` hatasız çalışıyor
 - [x] `/health` doğru öğrenci numarasını (`2416501002`) döndürüyor
-- [x] Newman: 41 istek, 101 test, 0 hata (`requests/run-results.json`)
+- [x] Newman: 41 istek, 101 test, 0 hata (`requests/run-results.json`; Sprint 11'de yeniden çalıştırıldı, sonuç aynı)
 - [x] Backend yalnızca `CORS_ORIGIN` adresine izin veriyor (Sprint 11); `.env.example`'da `CORS_ORIGIN` var

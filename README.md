@@ -8,7 +8,7 @@ Kampüs içindeki seminer, atölye ve söyleşilerin listelendiği, detayların�
 - **Ders:** Web Teknolojileri ve Programlama
 - **Canlı Adres:** [https://mehmetkutlu-frontend.vercel.app](https://mehmetkutlu-frontend.vercel.app)
 - **Detay adresi:** `/events/:id` — Sprint 11'den itibaren `:id`, MongoDB'nin verdiği `_id`'dir (ör. `/events/6b0f...a416`); eski `event-2` gibi sahte id'ler artık yoktur. `npm run seed` her çalıştığında `_id`'ler yeniden üretildiği için README'ye sabit bir id yazılmadı.
-- **Canlı site durumu:** Backend henüz internette yayında değil (Sprint 12). Bu yüzden Vercel'deki site şimdilik etkinlikleri gösteremez, "Sunucuya ulaşılamadı." mesajı çıkar. Uygulamanın tamamı yerelde çalışır (bkz. Kurulum).
+- **Canlı site durumu:** Sprint 11 teslimi GitHub'a push ile yapılır, canlıya alma bu sprintte istenmez; uygulama yerelde iki sunucuyla çalışır (bkz. Kurulum). Backend internete Sprint 12'de çıkacağı için Vercel'deki site şimdilik etkinlikleri gösteremez, "Sunucuya ulaşılamadı." mesajı çıkar.
 - **GitHub Repository:** [https://github.com/MehmetKutlu32/kampus-etkinlik](https://github.com/MehmetKutlu32/kampus-etkinlik)
 
 ---
