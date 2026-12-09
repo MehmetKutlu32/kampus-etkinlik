@@ -255,30 +255,12 @@ Sprint 8'den itibaren etkinlikler MongoDB'de tutulur; kimlikler MongoDB `_id`'si
   - Postman collection 41 istek / 101 teste güncellendi; giriş istekleri token'ı collection değişkenine yazar, korumalı istekler Bearer Token ile kullanır. Newman sonucu: 41 istek, 101 test, 0 hata (`backend/requests/run-results.json`). Temiz klonda `npm install → npm run seed → npm run dev` denendi. Frontend değişmedi.
 
 - **Sprint 11 (Frontend ile backend'i bağlama)**
-  - Sahte veri gitti: `src/data` silindi; liste, detay, ekleme, düzenleme, silme, kayıt ve giriş arayüzden kendi API'mizle yapılır. Bütün istekler Axios ile, `fetch` yok.
-  - `frontend/.env` → `VITE_API_BASE_URL`; adres yalnızca buradan okunur (`import.meta.env`), kodda sabit adres ya da yedek adres yok. `.env` repoda değil, `.env.example` var.
-  - `api/client.ts`: `axios.create` ile tek istemci; request interceptor `localStorage`'daki token'ı `Authorization: Bearer …` olarak ekler. `getErrorMessage` hatayı tek cümleye çevirir (yanıt yok → "Sunucuya ulaşılamadı.", 401, 403, 404, diğerleri backend'in `error.message`'ı).
-  - Tipler API'ye uyduruldu: `id` yerine `_id`, yeni `owner` alanı, `User` tipi. Tarih API'de `GG-AA-YYYY`, tarih kutusunda `YYYY-AA-GG`; `apiDateToInput` / `inputDateToApi` dönüştürür.
-  - `EventsContext` listeyi açılışta `useEffect` + `[]` ile ister; `loading` ve `error` state'leri var. Sayfalarda sırayla "Yükleniyor…", hata mesajı (`role="alert"`), "Henüz etkinlik yok." ya da kartlar görünür. Detay sayfası etkinliği id ile kendisi ister; olmayan etkinlikte "bulunamadı" mesajı çıkar.
-  - Ana sayfa yaklaşanları `/events/upcoming`'ten alır. Arama ve kategori `/events?search=…&category=…` parametresi olarak gider (yazma 300 ms durunca); süzmeyi backend yapar.
-  - `AuthContext`: `login` token'ı `localStorage`'a, kullanıcıyı state'e yazar; `logout` ikisini de siler. Sayfa yenilenince token varsa `/auth/me` ile kullanıcı geri yüklenir, 401 dönerse token silinir.
-  - Kayıt ve giriş formları API'ye gider: yanlış şifrede "E-posta ya da şifre hatalı.", kayıtlı e-postada "Bu e-posta zaten kayıtlı."; istek sürerken düğme kilitli. Kayıttan sonra aynı bilgilerle giriş yapılıp yönetim sayfasına geçilir.
-  - Menü oturuma göre değişir: girişte Yönetim, kullanıcının adı ve Çıkış; değilse Giriş ve Kayıt. `ProtectedRoute` yönetim, ekleme ve düzenleme sayfalarını korur, token kontrolü bitmeden karar vermez.
-  - Ekleme, düzenleme ve silme önce API'ye gider, sonra backend'in yanıtıyla state güncellenir; liste sayfa yenilenmeden değişir. Kaydet düğmesi istek sürerken kilitlidir (çift tıklama tek kayıt). Düzenle, Sil ve "Bu etkinliği güncelle" yalnızca etkinliğin sahibine görünür; düzenleme adresi elle açılırsa sahibi değilse form yerine mesaj çıkar, 403'te "Bu etkinlik size ait değil."
-  - Backend'de tek değişiklik: `cors({ origin: process.env.CORS_ORIGIN })`; `.env.example`'a `CORS_ORIGIN` eklendi, tanımlı değilse sunucu açılmaz.
-  - Push öncesi kontrol listesi (tarayıcıda iki test kullanıcısıyla denendi):
-    - [x] Etkinlik listesi ve detayı API'den geliyor; `src/data` klasörü silindi.
-    - [x] Veri beklenirken "Yükleniyor…", liste boşken "Henüz etkinlik yok." yazıyor.
-    - [x] Backend kapalıyken sayfada "Sunucuya ulaşılamadı." mesajı görünüyor.
-    - [x] Kayıt ve giriş formları çalışıyor; aynı e-posta ve yanlış şifrede mesaj çıkıyor.
-    - [x] Giriş yapınca ad menüde görünüyor; sayfayı yenileyince kaybolmuyor.
-    - [x] Çıkış düğmesi adı kaldırıyor ve token'ı siliyor.
-    - [x] Giriş yapmadan ekleme sayfası açılınca giriş sayfası geliyor.
-    - [x] Eklenen etkinlik sayfayı yenilemeden listede görünüyor.
-    - [x] Kaydet düğmesine iki kez basınca tek etkinlik oluşuyor.
-    - [x] Kendi etkinliğimi düzenleyip silebiliyorum; liste hemen güncelleniyor.
-    - [x] Başka kullanıcıyla girince onun etkinliklerinde Düzenle ve Sil düğmesi yok.
-    - [x] Kodda `fetch` ve sabit API adresi yok; `.env` dosyaları repoda değil.
-    - [x] Backend yalnızca `CORS_ORIGIN` adresine izin veriyor.
-    - [x] Ana sayfadaki yaklaşan etkinlikler `/events/upcoming`'ten geliyor.
-    - [x] Arama yapınca ve kategori seçince Network sekmesinde parametreli bir `/events` isteği görünüyor.
+  - Sahte veri kaldırıldı (`src/data` silindi); liste, detay, kayıt, giriş, ekleme, düzenleme ve silme kendi API'mizle yapılır. Bütün istekler Axios ile, `fetch` yok.
+  - API adresi yalnızca `frontend/.env`'deki `VITE_API_BASE_URL`'den okunur; kodda sabit adres yok. `.env` repoda değil, `.env.example` var.
+  - `api/client.ts` tek Axios istemcisidir: interceptor token'ı `Authorization: Bearer …` olarak ekler, `getErrorMessage` hatayı kullanıcıya gösterilecek tek cümleye çevirir.
+  - Tipler API'ye uyduruldu: `id` yerine `_id`, yeni `owner` alanı ve `User` tipi. Tarih API'de `GG-AA-YYYY`, tarih kutusunda `YYYY-AA-GG`; iki küçük fonksiyon dönüştürür.
+  - Veri gösteren sayfalarda "Yükleniyor…", hata mesajı ve "Henüz etkinlik yok." durumları var; detay sayfası etkinliği id ile kendisi ister, yoksa "bulunamadı" der. Ana sayfa `/events/upcoming`'ten alır, arama ve kategori `/events`'e parametre olarak gider.
+  - `AuthContext` token'ı `localStorage`'da tutar; sayfa yenilenince `/auth/me` ile kullanıcı geri yüklenir. Menüde girişte ad ve Çıkış, değilse Giriş ve Kayıt görünür; `ProtectedRoute` yönetim, ekleme ve düzenleme sayfalarını korur.
+  - Ekleme, düzenleme ve silme önce API'ye gider, sonra liste sayfa yenilenmeden güncellenir; istek sürerken Kaydet kilitli (çift tıklama tek kayıt). Düzenle ve Sil yalnızca etkinliğin sahibine görünür.
+  - Backend'de CORS yalnızca `CORS_ORIGIN` adresine izin verir; `.env.example`'a eklendi, tanımlı değilse sunucu açılmaz.
+  - Dokümandaki kontrol listesi tarayıcıda iki kullanıcıyla denendi. Temiz klonda `npm install → npm run seed → npm run dev` iki tarafta da hatasız çalıştı.
